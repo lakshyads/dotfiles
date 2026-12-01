@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, Input, Progress, Skeleton, StatusDot } from "@babymenu/ui";
+import { Button, Input, Progress, Skeleton, StatusDot } from "@babymenu/ui";
 import {
   fetchQuota,
   findFiveHourWindow,
@@ -29,7 +29,7 @@ function formatUsd(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
-function formatResetAt(resetAt?: string): string | undefined {
+function clockTime(resetAt?: string): string | undefined {
   if (!resetAt) return undefined;
   const ms = Date.parse(resetAt);
   if (Number.isNaN(ms)) return undefined;
@@ -41,70 +41,23 @@ function formatResetAt(resetAt?: string): string | undefined {
   }).format(new Date(ms));
 }
 
-function Header({ tone, label }: { tone: "live" | "warn" | "danger" | "muted"; label: string }) {
-  return (
-    <div className="flex items-center justify-between text-xxs uppercase tracking-caps text-ink-label">
-      <span>codex · weekly</span>
-      <span className={`flex items-center gap-1.5 ${toneTextClass[tone]}`}>
-        <StatusDot tone={tone} pulse={tone === "live"} />
-        {label}
-      </span>
-    </div>
-  );
-}
-
-function RingChart({ percentRemaining, tone, size = 44 }: { percentRemaining: number; tone: "live" | "warn" | "danger" | "muted"; size?: number }) {
-  const clamped = Math.min(100, Math.max(0, percentRemaining));
-  const strokeWidth = Math.max(3, Math.round(size * 0.12));
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - clamped / 100);
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={strokeWidth} stroke="currentColor" className="text-line" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={strokeWidth}
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-          className={toneTextClass[tone]}
-        />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className={`font-light tracking-value ${size >= 44 ? "text-xs" : "text-xxs"} ${toneTextClass[tone]}`}>
-          {Math.round(clamped)}%
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function SessionTile({ percentUsed, resetText, resetAt }: { percentUsed: number; resetText?: string; resetAt?: string }) {
-  const percentRemaining = Math.round(100 - percentUsed);
-  const tone = toneForRemaining(percentRemaining);
-  const reset = resetText || formatResetAt(resetAt);
-  return (
-    <div className="flex flex-1 flex-col gap-1.5 rounded-sm bg-elevated px-2.5 py-2">
-      <span className="text-xxs uppercase tracking-caps text-ink-label">session · 5h</span>
-      <div className="flex items-center gap-2">
-        <RingChart percentRemaining={percentRemaining} tone={tone} size={36} />
-        <div className="flex flex-1 flex-col gap-1">
-          <Progress value={Math.round(percentUsed)} tone={tone} />
-          <span className={`text-xs ${toneTextClass[tone]}`}>
-            {Math.round(percentUsed)}
-            <span className="ml-0.5 text-ink-soft">% used</span>
-          </span>
-        </div>
-      </div>
-      {reset ? <span className="text-xxs text-ink-soft">{reset}</span> : null}
-    </div>
-  );
+function shortReset(resetAt?: string, resetText?: string): string | undefined {
+  if (resetAt) {
+    const ms = Date.parse(resetAt);
+    if (!Number.isNaN(ms)) {
+      const diff = ms - Date.now();
+      if (diff <= 0) return "now";
+      const totalMinutes = Math.max(1, Math.round(diff / 60_000));
+      if (totalMinutes < 60) return `in ${totalMinutes}m`;
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      if (hours < 24) return minutes > 0 ? `in ${hours}h ${minutes}m` : `in ${hours}h`;
+      const days = Math.floor(hours / 24);
+      const remHours = hours % 24;
+      return remHours > 0 ? `in ${days}d ${remHours}h` : `in ${days}d`;
+    }
+  }
+  return resetText?.replace(/^resets in /i, "in ");
 }
 
 function daysUntil(dateStr: string): number | undefined {
@@ -119,13 +72,72 @@ function formatExpiryDate(dateStr: string): string {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(ms));
 }
 
-function FreeResetTile({
+function Header({
+  tone,
+  label,
+  plan,
+}: {
+  tone: "live" | "warn" | "danger" | "muted";
+  label: string;
+  plan?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span className="shrink-0 text-sm uppercase tracking-caps text-ink-strong">codex</span>
+        <span className="text-xxs uppercase tracking-caps text-ink-label">used</span>
+        {plan ? <span className="truncate text-xxs text-ink-soft">{plan}</span> : null}
+      </div>
+      <span className={`flex shrink-0 items-center gap-1.5 text-xxs uppercase tracking-caps ${toneTextClass[tone]}`}>
+        <StatusDot tone={tone} pulse={tone === "warn" || tone === "danger"} />
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function MeterRow({
+  label,
+  percentUsed,
+  hint,
+  title,
+}: {
+  label: string;
+  percentUsed: number;
+  hint?: string;
+  title?: string;
+}) {
+  const tone = toneForRemaining(100 - percentUsed);
+  const shown = Math.round(Math.min(100, Math.max(0, percentUsed)));
+  return (
+    <div className="grid grid-cols-[6.75rem_2.75rem_minmax(0,1fr)_auto] items-center gap-x-2" title={title}>
+      <span className="truncate text-sm text-ink">{label}</span>
+      <span className={`text-sm font-light tracking-value ${toneTextClass[tone]}`}>
+        {shown}
+        <span className="text-xxs text-ink-soft">%</span>
+      </span>
+      <Progress value={Math.min(100, Math.max(0, percentUsed))} tone={tone} />
+      <span className="whitespace-nowrap text-right text-xxs text-ink-soft">{hint ?? ""}</span>
+    </div>
+  );
+}
+
+function creditsLabel(credits: NonNullable<CodexQuotaSnapshot["credits"]>): string | undefined {
+  if (credits.unlimited) return "unlimited credits";
+  if (credits.balance === undefined) return undefined;
+  if (credits.hasCredits === false) return "no credits";
+  return `${formatUsd(credits.balance)} credits`;
+}
+
+function MetaLine({
   availableCount,
   expiresAt,
+  credits,
   onSetExpiry,
 }: {
-  availableCount: number;
+  availableCount?: number;
   expiresAt?: string;
+  credits?: CodexQuotaSnapshot["credits"];
   onSetExpiry: (expiresAt: string | undefined) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -135,74 +147,50 @@ function FreeResetTile({
     setDraft(expiresAt ?? "");
   }, [expiresAt]);
 
+  const creditText = credits ? creditsLabel(credits) : undefined;
   const remainingDays = expiresAt ? daysUntil(expiresAt) : undefined;
   const expiringSoon = remainingDays !== undefined && remainingDays <= 7;
+  const resetText = availableCount
+    ? `${availableCount} free reset${availableCount === 1 ? "" : "s"}${
+        expiresAt ? ` · ${formatExpiryDate(expiresAt)}` : " · set expiry"
+      }`
+    : undefined;
+
+  if (!resetText && !creditText) return null;
 
   if (editing) {
     return (
-      <div className="flex flex-1 flex-col gap-1.5 rounded-sm bg-elevated px-2.5 py-2">
-        <span className="text-xxs uppercase tracking-caps text-ink-label">free reset · expiry</span>
-        <div className="flex items-center gap-1.5">
-          <Input
-            type="date"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className="text-xxs"
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => {
-              onSetExpiry(draft || undefined);
-              setEditing(false);
-            }}
-          >
-            save
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-            cancel
-          </Button>
-        </div>
+      <div className="flex items-center gap-1.5">
+        <Input type="date" value={draft} onChange={(event) => setDraft(event.target.value)} className="text-xxs" />
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => {
+            onSetExpiry(draft || undefined);
+            setEditing(false);
+          }}
+        >
+          save
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+          cancel
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-1.5 rounded-sm bg-elevated px-2.5 py-2">
-      <span className="text-xxs uppercase tracking-caps text-ink-label">free reset</span>
-      <span className="text-lg font-light tracking-value text-ink-strong">{availableCount}</span>
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        className={`text-left text-xxs ${expiringSoon ? "text-signal-warn" : "text-ink-soft underline decoration-dotted"}`}
-      >
-        {expiresAt
-          ? `expires ${formatExpiryDate(expiresAt)}${remainingDays !== undefined ? ` (${remainingDays}d)` : ""}`
-          : "set expiry"}
-      </button>
-    </div>
-  );
-}
-
-function CreditsRow({ credits }: { credits: NonNullable<CodexQuotaSnapshot["credits"]> }) {
-  if (credits.unlimited) {
-    return (
-      <div className="flex items-center justify-between rounded-sm bg-elevated px-2.5 py-2">
-        <span className="text-xxs uppercase tracking-caps text-ink-label">credits</span>
-        <span className="text-sm text-ink-strong">unlimited</span>
-      </div>
-    );
-  }
-  if (credits.balance === undefined) return null;
-  return (
-    <div className="flex items-center justify-between rounded-sm bg-elevated px-2.5 py-2">
-      <span className="text-xxs uppercase tracking-caps text-ink-label">credits</span>
-      <span className={`text-sm ${credits.hasCredits ? "text-ink-strong" : "text-ink-soft"}`}>
-        {formatUsd(credits.balance)}
-        {credits.hasCredits === false ? <span className="ml-1.5 text-xxs text-ink-soft">none available</span> : null}
-      </span>
+    <div className="flex min-w-0 items-center gap-2 text-xxs">
+      {resetText ? (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className={`truncate text-left underline decoration-dotted ${expiringSoon ? "text-signal-warn" : "text-ink-soft"}`}
+        >
+          {resetText}
+        </button>
+      ) : null}
+      {creditText ? <span className="shrink-0 text-ink-soft">{creditText}</span> : null}
     </div>
   );
 }
@@ -230,8 +218,8 @@ export function CodexQuotaView() {
     return (
       <div className="flex flex-col gap-2">
         <Header tone="muted" label="loading" />
-        <Skeleton className="h-10 w-24" />
-        <Skeleton className="h-2 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
       </div>
     );
   }
@@ -249,56 +237,52 @@ export function CodexQuotaView() {
   const fiveHour = findFiveHourWindow(result.data);
   const credits = result.data.credits;
   const availableResets = result.data.resetCredits?.availableCount;
+  const weeklyUsed = weekly?.percentUsed;
+  const sessionUsed = fiveHour?.percentUsed;
 
-  if ((!weekly || weekly.percentUsed === undefined) && !credits) {
+  if (weeklyUsed === undefined && sessionUsed === undefined && !credits) {
     return (
       <div className="flex flex-col gap-2">
-        <Header tone="muted" label={result.data.stale ? "stale" : "no data"} />
+        <Header tone="muted" label={result.data.stale ? "stale" : "no data"} plan={result.data.plan} />
         <span className="text-sm text-ink-muted">weekly window unavailable</span>
       </div>
     );
   }
 
-  const percentRemaining = weekly?.percentUsed !== undefined ? Math.round(100 - weekly.percentUsed) : undefined;
-  const percentUsed = weekly?.percentUsed !== undefined ? Math.round(weekly.percentUsed) : undefined;
-  const tone = percentRemaining !== undefined ? toneForRemaining(percentRemaining) : "muted";
+  const usedValues = [weeklyUsed, sessionUsed].filter((value): value is number => value !== undefined);
+  const overallTone = result.data.stale
+    ? "muted"
+    : toneForRemaining(100 - Math.max(...usedValues, 0));
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <Header tone={result.data.stale ? "muted" : tone} label={result.data.stale ? "stale" : "live"} />
-      {percentRemaining !== undefined && percentUsed !== undefined ? (
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <RingChart percentRemaining={percentRemaining} tone={tone} />
-              <div className="flex flex-1 flex-col gap-1">
-                <Progress value={percentUsed} tone={tone} />
-                <span className={`text-sm ${toneTextClass[tone]}`}>
-                  {percentUsed}
-                  <span className="ml-1 text-xs text-ink-soft">% used</span>
-                </span>
-              </div>
-            </div>
-            {result.data.plan ? <Badge tone="neutral">{result.data.plan}</Badge> : null}
-          </div>
-          <span className="text-xxs uppercase tracking-caps text-ink-label">
-            {weekly?.resetText || formatResetAt(weekly?.resetAt)
-              ? [weekly?.resetText, formatResetAt(weekly?.resetAt)].filter(Boolean).join(" · ")
-              : "reset time unavailable"}
-          </span>
-        </>
+    <div className="flex flex-col gap-1.5">
+      <Header
+        tone={overallTone}
+        label={result.data.stale ? "stale" : "live"}
+        plan={result.data.plan}
+      />
+      {weeklyUsed !== undefined ? (
+        <MeterRow
+          label="weekly"
+          percentUsed={weeklyUsed}
+          hint={shortReset(weekly?.resetAt, weekly?.resetText)}
+          title={clockTime(weekly?.resetAt)}
+        />
       ) : null}
-      {(fiveHour && fiveHour.percentUsed !== undefined) || availableResets ? (
-        <div className="flex gap-2">
-          {fiveHour && fiveHour.percentUsed !== undefined ? (
-            <SessionTile percentUsed={fiveHour.percentUsed} resetText={fiveHour.resetText} resetAt={fiveHour.resetAt} />
-          ) : null}
-          {availableResets ? (
-            <FreeResetTile availableCount={availableResets} expiresAt={resetExpiry} onSetExpiry={handleSetExpiry} />
-          ) : null}
-        </div>
+      {sessionUsed !== undefined ? (
+        <MeterRow
+          label="5 hour"
+          percentUsed={sessionUsed}
+          hint={shortReset(fiveHour?.resetAt, fiveHour?.resetText)}
+          title={clockTime(fiveHour?.resetAt)}
+        />
       ) : null}
-      {credits ? <CreditsRow credits={credits} /> : null}
+      <MetaLine
+        availableCount={availableResets}
+        expiresAt={resetExpiry}
+        credits={credits}
+        onSetExpiry={handleSetExpiry}
+      />
     </div>
   );
 }

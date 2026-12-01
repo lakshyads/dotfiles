@@ -3,6 +3,12 @@
     "name": "cursor-cli",
     "label": "cursor-cli",
     "command": "cursor-cli",
-    "launchCommand": "agent"
+    "launchCommand": "agent acp"
+  },
+  {
+    "name": "gemini-4-neon",
+    "label": "Antigravity Gemini Neon",
+    "command": "gemini-4-neon",
+    "launchCommand": "agy acp"
   }
 ]

@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
-import { Badge, Progress, Skeleton, StatusDot } from "@babymenu/ui";
+import { Progress, Skeleton, StatusDot } from "@babymenu/ui";
 import {
   fetchQuota,
-  formatResetAt,
   formatUsd,
   getCachedQuota,
   subscribeQuota,
   toneForRemaining,
   type CursorQuotaSnapshot,
-  type OnDemandUsage,
-  type PoolWindow,
   type QuotaResult,
 } from "./store";
 
@@ -20,62 +17,86 @@ const toneTextClass: Record<"live" | "warn" | "danger" | "muted", string> = {
   muted: "text-ink-soft",
 };
 
-function Header({ tone, label }: { tone: "live" | "warn" | "danger" | "muted"; label: string }) {
+function clockTime(resetAt?: string): string | undefined {
+  if (!resetAt) return undefined;
+  const ms = Date.parse(resetAt);
+  if (Number.isNaN(ms)) return undefined;
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
+}
+
+function shortReset(resetAt?: string): string | undefined {
+  if (!resetAt) return undefined;
+  const ms = Date.parse(resetAt);
+  if (Number.isNaN(ms)) return undefined;
+  const diff = ms - Date.now();
+  if (diff <= 0) return "now";
+  const totalMinutes = Math.max(1, Math.round(diff / 60_000));
+  if (totalMinutes < 60) return `in ${totalMinutes}m`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours < 24) return minutes > 0 ? `in ${hours}h ${minutes}m` : `in ${hours}h`;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `in ${days}d ${remHours}h` : `in ${days}d`;
+}
+
+function Header({
+  tone,
+  label,
+  plan,
+}: {
+  tone: "live" | "warn" | "danger" | "muted";
+  label: string;
+  plan?: string;
+}) {
   return (
-    <div className="flex items-center justify-between text-xxs uppercase tracking-caps text-ink-label">
-      <span>cursor · monthly</span>
-      <span className={`flex items-center gap-1.5 ${toneTextClass[tone]}`}>
-        <StatusDot tone={tone} pulse={tone === "live"} />
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span className="shrink-0 text-sm uppercase tracking-caps text-ink-strong">cursor</span>
+        <span className="text-xxs uppercase tracking-caps text-ink-label">used</span>
+        {plan ? <span className="truncate text-xxs text-ink-soft">{plan}</span> : null}
+      </div>
+      <span className={`flex shrink-0 items-center gap-1.5 text-xxs uppercase tracking-caps ${toneTextClass[tone]}`}>
+        <StatusDot tone={tone} pulse={tone === "warn" || tone === "danger"} />
         {label}
       </span>
     </div>
   );
 }
 
-function UsageTile({
-  title,
+function MeterRow({
+  label,
   percentUsed,
-  resetAt,
-  detail,
+  hint,
+  title,
 }: {
-  title: string;
+  label: string;
   percentUsed: number;
-  resetAt?: string;
-  detail?: string;
+  hint?: string;
+  title?: string;
 }) {
-  const reset = formatResetAt(resetAt);
   const tone = toneForRemaining(100 - percentUsed);
+  const shown = Math.round(Math.min(100, Math.max(0, percentUsed)));
   return (
-    <div className="flex flex-1 flex-col gap-1.5 rounded-sm bg-elevated px-2.5 py-2">
-      <span className="text-xxs uppercase tracking-caps text-ink-label">{title}</span>
-      <span className={`text-lg font-light tracking-value ${toneTextClass[tone]}`}>
-        {percentUsed.toFixed(1)}
-        <span className="ml-0.5 text-xs text-ink-soft">% used</span>
+    <div className="grid grid-cols-[6.75rem_2.75rem_minmax(0,1fr)_auto] items-center gap-x-2" title={title}>
+      <span className="truncate text-sm text-ink">{label}</span>
+      <span className={`text-sm font-light tracking-value ${toneTextClass[tone]}`}>
+        {shown}
+        <span className="text-xxs text-ink-soft">%</span>
       </span>
-      <Progress value={percentUsed} tone={tone} />
-      {detail ? <span className="text-xxs text-ink-soft">{detail}</span> : null}
-      {reset ? <span className="text-xxs text-ink-soft">resets {reset}</span> : null}
+      <Progress value={Math.min(100, Math.max(0, percentUsed))} tone={tone} />
+      <span className="whitespace-nowrap text-right text-xxs text-ink-soft">{hint ?? ""}</span>
     </div>
   );
 }
 
-function OnDemandTile({ onDemand, resetAt }: { onDemand: OnDemandUsage; resetAt?: string }) {
-  return (
-    <UsageTile
-      title="on-demand"
-      percentUsed={onDemand.percentUsed}
-      resetAt={resetAt}
-      detail={`${formatUsd(onDemand.usedCents)} of ${formatUsd(onDemand.limitCents)} limit`}
-    />
-  );
-}
-
-function PoolTile({ item }: { item: PoolWindow }) {
-  return <UsageTile title={item.label} percentUsed={item.percentUsed} resetAt={item.resetAt} />;
-}
-
-function pool(snapshot: CursorQuotaSnapshot, id: PoolWindow["id"]): PoolWindow | undefined {
-  return snapshot.windows.find((w) => w.id === id);
+function pool(snapshot: CursorQuotaSnapshot, id: CursorQuotaSnapshot["windows"][number]["id"]) {
+  return snapshot.windows.find((window) => window.id === id);
 }
 
 export function CursorQuotaView() {
@@ -91,7 +112,8 @@ export function CursorQuotaView() {
     return (
       <div className="flex flex-col gap-2">
         <Header tone="muted" label="loading" />
-        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
       </div>
     );
   }
@@ -109,23 +131,44 @@ export function CursorQuotaView() {
   const cursorModels = pool(data, "cursor_models");
   const otherModels = pool(data, "other_models");
   const grokBot = pool(data, "grok_bot");
+  const rows = [cursorModels, otherModels, grokBot].filter((item) => item !== undefined);
+  const hasOnDemand = data.onDemand !== undefined;
+
+  if (rows.length === 0 && !hasOnDemand) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Header tone="muted" label={data.stale ? "stale" : "no data"} plan={data.plan} />
+        <span className="text-sm text-ink-muted">usage windows unavailable</span>
+      </div>
+    );
+  }
+
+  const usedValues = [
+    ...rows.map((item) => item.percentUsed),
+    ...(data.onDemand ? [data.onDemand.percentUsed] : []),
+  ];
+  const overallTone = data.stale ? "muted" : toneForRemaining(100 - Math.max(...usedValues));
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <Header tone={data.stale ? "muted" : "live"} label={data.stale ? "stale" : "live"} />
-      {data.plan ? (
-        <div>
-          <Badge tone="neutral">{data.plan}</Badge>
-        </div>
+    <div className="flex flex-col gap-1.5">
+      <Header tone={overallTone} label={data.stale ? "stale" : "live"} plan={data.plan} />
+      {rows.map((item) => (
+        <MeterRow
+          key={item.id}
+          label={item.label}
+          percentUsed={item.percentUsed}
+          hint={shortReset(item.resetAt)}
+          title={clockTime(item.resetAt)}
+        />
+      ))}
+      {data.onDemand ? (
+        <MeterRow
+          label="on-demand"
+          percentUsed={data.onDemand.percentUsed}
+          hint={`${formatUsd(data.onDemand.usedCents)} / ${formatUsd(data.onDemand.limitCents)}`}
+          title={clockTime(data.resetAt)}
+        />
       ) : null}
-      <div className="flex gap-2">
-        {cursorModels ? <PoolTile item={cursorModels} /> : null}
-        {otherModels ? <PoolTile item={otherModels} /> : null}
-      </div>
-      <div className="flex gap-2">
-        {grokBot ? <PoolTile item={grokBot} /> : null}
-        {data.onDemand ? <OnDemandTile onDemand={data.onDemand} resetAt={data.resetAt} /> : null}
-      </div>
     </div>
   );
 }

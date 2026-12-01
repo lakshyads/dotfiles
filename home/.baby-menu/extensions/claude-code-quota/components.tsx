@@ -20,11 +20,7 @@ function formatUsd(amount: number, currency = "USD"): string {
   return `${symbol}${amount.toFixed(2)}`;
 }
 
-function formatDisabledReason(reason: string): string {
-  return reason.replace(/_/g, " ");
-}
-
-function formatResetAt(resetAt?: string): string | undefined {
+function clockTime(resetAt?: string): string | undefined {
   if (!resetAt) return undefined;
   const ms = Date.parse(resetAt);
   if (Number.isNaN(ms)) return undefined;
@@ -36,123 +32,86 @@ function formatResetAt(resetAt?: string): string | undefined {
   }).format(new Date(ms));
 }
 
-function Header({ tone, label }: { tone: "live" | "warn" | "danger" | "muted"; label: string }) {
+function shortReset(resetAt?: string, resetText?: string): string | undefined {
+  if (resetAt) {
+    const ms = Date.parse(resetAt);
+    if (!Number.isNaN(ms)) {
+      const diff = ms - Date.now();
+      if (diff <= 0) return "now";
+      const totalMinutes = Math.max(1, Math.round(diff / 60_000));
+      if (totalMinutes < 60) return `in ${totalMinutes}m`;
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      if (hours < 24) return minutes > 0 ? `in ${hours}h ${minutes}m` : `in ${hours}h`;
+      const days = Math.floor(hours / 24);
+      const remHours = hours % 24;
+      return remHours > 0 ? `in ${days}d ${remHours}h` : `in ${days}d`;
+    }
+  }
+  return resetText?.replace(/^resets in /i, "in ");
+}
+
+function Header({
+  tone,
+  label,
+  plan,
+}: {
+  tone: "live" | "warn" | "danger" | "muted";
+  label: string;
+  plan?: string;
+}) {
   return (
-    <div className="flex items-center justify-between text-xxs uppercase tracking-caps text-ink-label">
-      <span>claude code</span>
-      <span className={`flex items-center gap-1.5 ${toneTextClass[tone]}`}>
-        <StatusDot tone={tone} pulse={tone === "live"} />
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span className="shrink-0 text-sm uppercase tracking-caps text-ink-strong">claude</span>
+        <span className="text-xxs uppercase tracking-caps text-ink-label">used</span>
+        {plan ? <span className="truncate text-xxs text-ink-soft">{plan}</span> : null}
+      </div>
+      <span className={`flex shrink-0 items-center gap-1.5 text-xxs uppercase tracking-caps ${toneTextClass[tone]}`}>
+        <StatusDot tone={tone} pulse={tone === "warn" || tone === "danger"} />
         {label}
       </span>
     </div>
   );
 }
 
-function RingChart({ percentRemaining, tone, size = 36 }: { percentRemaining: number; tone: "live" | "warn" | "danger" | "muted"; size?: number }) {
-  const clamped = Math.min(100, Math.max(0, percentRemaining));
-  const strokeWidth = Math.max(3, Math.round(size * 0.12));
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - clamped / 100);
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={strokeWidth} stroke="currentColor" className="text-line" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={strokeWidth}
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-          className={toneTextClass[tone]}
-        />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className={`font-light tracking-value ${size >= 44 ? "text-xs" : "text-xxs"} ${toneTextClass[tone]}`}>
-          {Math.round(clamped)}%
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function Tile({
+function MeterRow({
   label,
-  percentRemaining,
-  resetText,
-  resetAt,
+  percentUsed,
+  hint,
+  title,
 }: {
   label: string;
-  percentRemaining: number;
-  resetText?: string;
-  resetAt?: string;
+  percentUsed: number;
+  hint?: string;
+  title?: string;
 }) {
-  const tone = toneForRemaining(percentRemaining);
-  const percentUsed = Math.round(100 - percentRemaining);
-  const resetAtLabel = formatResetAt(resetAt);
+  const tone = toneForRemaining(100 - percentUsed);
+  const shown = Math.round(Math.min(100, Math.max(0, percentUsed)));
   return (
-    <div className="flex flex-1 flex-col gap-1.5 rounded-sm bg-elevated px-2.5 py-2">
-      <span className="text-xxs uppercase tracking-caps text-ink-label">{label}</span>
-      <div className="flex items-center gap-2.5">
-        <RingChart percentRemaining={percentRemaining} tone={tone} />
-        <div className="flex flex-1 flex-col gap-1">
-          <Progress value={percentUsed} tone={tone} />
-          <span className={`text-xs ${toneTextClass[tone]}`}>
-            {percentUsed}
-            <span className="ml-0.5 text-ink-soft">% used</span>
-          </span>
-        </div>
-      </div>
-      {resetText || resetAtLabel ? (
-        <span className="text-xxs text-ink-soft">
-          {resetText}
-          {resetText && resetAtLabel ? " · " : ""}
-          {resetAtLabel}
-        </span>
-      ) : (
-        <span className="text-xxs text-ink-soft">reset time unavailable</span>
-      )}
+    <div className="grid grid-cols-[6.75rem_2.75rem_minmax(0,1fr)_auto] items-center gap-x-2" title={title}>
+      <span className="truncate text-sm text-ink">{label}</span>
+      <span className={`text-sm font-light tracking-value ${toneTextClass[tone]}`}>
+        {shown}
+        <span className="text-xxs text-ink-soft">%</span>
+      </span>
+      <Progress value={Math.min(100, Math.max(0, percentUsed))} tone={tone} />
+      <span className="whitespace-nowrap text-right text-xxs text-ink-soft">{hint ?? ""}</span>
     </div>
   );
 }
 
-function ExtraUsageTile({ window }: { window: QuotaWindow }) {
-  const { percentUsed, spentUsd, limitUsd, currency, enabled, disabledReason } = window;
-  const tone = percentUsed !== undefined ? toneForRemaining(100 - percentUsed) : "muted";
-  const showAmounts = spentUsd !== undefined && limitUsd !== undefined;
-  return (
-    <div className="flex flex-col gap-1.5 rounded-sm bg-elevated px-2.5 py-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xxs uppercase tracking-caps text-ink-label">extra usage</span>
-        {enabled === false ? (
-          <span className="text-xxs text-ink-soft">{disabledReason ? formatDisabledReason(disabledReason) : "disabled"}</span>
-        ) : null}
-      </div>
-      {percentUsed !== undefined ? (
-        <div className="flex items-center gap-2.5">
-          <RingChart percentRemaining={100 - percentUsed} tone={tone} />
-          <div className="flex flex-1 flex-col gap-1">
-            <Progress value={Math.round(percentUsed)} tone={tone} />
-            <span className={`text-xs ${toneTextClass[tone]}`}>
-              {Math.round(percentUsed)}
-              <span className="ml-0.5 text-ink-soft">% used</span>
-            </span>
-          </div>
-        </div>
-      ) : spentUsd !== undefined ? (
-        <span className="text-lg font-light tracking-value text-ink-strong">{formatUsd(spentUsd, currency)}</span>
-      ) : null}
-      {showAmounts ? (
-        <span className="text-xxs text-ink-soft">
-          {formatUsd(spentUsd!, currency)} of {formatUsd(limitUsd!, currency)}
-        </span>
-      ) : null}
-    </div>
-  );
+function extraHint(window: QuotaWindow): { hint?: string; title?: string } {
+  const spent = window.spentUsd;
+  const limit = window.limitUsd;
+  if (spent !== undefined && limit !== undefined) {
+    return { hint: `${formatUsd(spent, window.currency)} / ${formatUsd(limit, window.currency)}` };
+  }
+  if (window.enabled === false) {
+    const reason = window.disabledReason?.replace(/_/g, " ");
+    return { hint: reason || "off" };
+  }
+  return { hint: shortReset(window.resetAt, window.resetText), title: clockTime(window.resetAt) };
 }
 
 export function ClaudeCodeQuotaView() {
@@ -166,13 +125,10 @@ export function ClaudeCodeQuotaView() {
 
   if (!result) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <Header tone="muted" label="loading" />
-        <Skeleton className="h-10 w-24" />
-        <div className="flex gap-2">
-          <Skeleton className="h-16 flex-1" />
-          <Skeleton className="h-16 flex-1" />
-        </div>
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
       </div>
     );
   }
@@ -189,43 +145,52 @@ export function ClaudeCodeQuotaView() {
   const fiveHour = findWindow(result.data, "five_hour");
   const weekly = findWindow(result.data, "seven_day");
   const extraUsage = findWindow(result.data, "extra_usage");
+  const rows = [fiveHour, weekly].filter((window) => window?.percentUsed !== undefined);
 
-  if (fiveHour?.percentUsed === undefined && weekly?.percentUsed === undefined && !extraUsage) {
+  if (rows.length === 0 && !extraUsage) {
     return (
       <div className="flex flex-col gap-2">
-        <Header tone="muted" label={result.data.stale ? "stale" : "no data"} />
+        <Header tone="muted" label={result.data.stale ? "stale" : "no data"} plan={result.data.plan} />
         <span className="text-sm text-ink-muted">usage windows unavailable</span>
       </div>
     );
   }
 
-  const overallRemaining = Math.round(
-    100 - Math.max(fiveHour?.percentUsed ?? 0, weekly?.percentUsed ?? 0),
-  );
-  const overallTone = toneForRemaining(overallRemaining);
+  const usedValues = [
+    ...rows.map((window) => window!.percentUsed!),
+    ...(extraUsage?.percentUsed !== undefined ? [extraUsage.percentUsed] : []),
+  ];
+  const overallTone = result.data.stale
+    ? "muted"
+    : toneForRemaining(100 - Math.max(...usedValues, 0));
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <Header tone={result.data.stale ? "muted" : overallTone} label={result.data.stale ? "stale" : "live"} />
-      <div className="flex gap-2">
-        {fiveHour?.percentUsed !== undefined ? (
-          <Tile
-            label="5 hour"
-            percentRemaining={100 - fiveHour.percentUsed}
-            resetText={fiveHour.resetText}
-            resetAt={fiveHour.resetAt}
-          />
-        ) : null}
-        {weekly?.percentUsed !== undefined ? (
-          <Tile
-            label="weekly"
-            percentRemaining={100 - weekly.percentUsed}
-            resetText={weekly.resetText}
-            resetAt={weekly.resetAt}
-          />
-        ) : null}
-      </div>
-      {extraUsage ? <ExtraUsageTile window={extraUsage} /> : null}
+    <div className="flex flex-col gap-1.5">
+      <Header tone={overallTone} label={result.data.stale ? "stale" : "live"} plan={result.data.plan} />
+      {fiveHour?.percentUsed !== undefined ? (
+        <MeterRow
+          label="5 hour"
+          percentUsed={fiveHour.percentUsed}
+          hint={shortReset(fiveHour.resetAt, fiveHour.resetText)}
+          title={clockTime(fiveHour.resetAt)}
+        />
+      ) : null}
+      {weekly?.percentUsed !== undefined ? (
+        <MeterRow
+          label="weekly"
+          percentUsed={weekly.percentUsed}
+          hint={shortReset(weekly.resetAt, weekly.resetText)}
+          title={clockTime(weekly.resetAt)}
+        />
+      ) : null}
+      {extraUsage?.percentUsed !== undefined ? (
+        <MeterRow label="extra" percentUsed={extraUsage.percentUsed} {...extraHint(extraUsage)} />
+      ) : extraUsage ? (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm text-ink">extra</span>
+          <span className="text-xxs text-ink-soft">{extraHint(extraUsage).hint}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
