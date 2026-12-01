@@ -106,6 +106,7 @@
       "claude"          # desktop app; the claude CLI uses Anthropic's native installer (bootstrap.sh)
       "codex"
       "chatgpt"         # ChatGPT + Codex desktop app (replaces the discontinued codex-app cask)
+      "antigravity-cli" # binary: agy (auto-updates disabled so Homebrew manages upgrades)
       # Browsers
       "google-chrome"
       "firefox"

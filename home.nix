@@ -302,6 +302,8 @@ in
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/AGENTS.md";
   home.file.".pi/agent/AGENTS.md".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/AGENTS.md";
+  home.file.".gemini/AGENTS.md".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/AGENTS.md";
 
   home.file.".claude/settings.json".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.claude/settings.json";
@@ -311,24 +313,32 @@ in
   # Skills shared across agent CLIs, all reading the same open SKILL.md
   # format (frontmatter: name + description). ~/.agents/skills is the canonical
   # registry; Codex, Cursor, opencode, and pi scan it natively.
-  # Claude Code is the one exception: it only reads its own ~/.claude/skills
-  # folder, so anything meant for Claude Code needs an explicit symlink
-  # there too. See docs/inventory.md#shared-agent-skills for the full model.
+  # Claude Code only reads ~/.claude/skills, and Antigravity CLI reads
+  # ~/.gemini/config/skills, so repo skills are symlinked there too.
+  # See docs/inventory.md#shared-agent-skills for the full model.
   home.file.".agents/skills/smell".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/smell";
   home.file.".claude/skills/smell".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/smell";
+  home.file.".gemini/config/skills/smell".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/smell";
   home.file.".agents/skills/commit-message".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/commit-message";
   home.file.".claude/skills/commit-message".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/commit-message";
+  home.file.".gemini/config/skills/commit-message".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/commit-message";
   home.file.".agents/skills/pr-description".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/pr-description";
   home.file.".claude/skills/pr-description".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/pr-description";
+  home.file.".gemini/config/skills/pr-description".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/pr-description";
   home.file.".agents/skills/architecture-plan".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/architecture-plan";
   home.file.".claude/skills/architecture-plan".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/architecture-plan";
+  home.file.".gemini/config/skills/architecture-plan".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/skills/architecture-plan";
 
   home.file.".tool-versions".source =

@@ -1,6 +1,7 @@
 # Third-party agent skills, installed by ./agent-skills.sh with
 # `npx skills add <source> --skill <name> -g` into ~/.agents/skills (Codex,
-# Cursor, OpenCode, Pi), symlinked into ~/.claude/skills (Claude Code).
+# Cursor, OpenCode, Pi), symlinked into ~/.claude/skills (Claude Code) and
+# ~/.gemini/antigravity-cli/skills (Antigravity CLI).
 # Always latest: ./update.sh runs `npx skills update -g`.
 #
 # <source: github owner/repo>   <skill name>

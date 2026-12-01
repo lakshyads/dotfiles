@@ -6,7 +6,8 @@
 #   ./agent-skills.sh update   # `npx skills update -g`, then sync (update.sh)
 #   ./agent-skills.sh check    # report only; exit 1 if anything is missing (verify.sh)
 #
-# Skills land in ~/.agents/skills with a symlink in ~/.claude/skills, and
+# Skills land in ~/.agents/skills with symlinks in ~/.claude/skills and
+# ~/.gemini/antigravity-cli/skills, and
 # `npx skills` records them in ~/.agents/.skill-lock.json, so an on-the-spot
 # `npx skills add ... -g` or `npx skills update -g` converges with this.
 # The repo's own skills (home/skills/) are linked by home.nix, not here.
@@ -49,7 +50,11 @@ if [[ "$MODE" == update ]]; then
   skills update -g -y >/dev/null || { warn "npx skills update failed"; status=1; }
 fi
 
-installed() { [[ -f "$HOME/.agents/skills/$1/SKILL.md" && -e "$HOME/.claude/skills/$1" ]]; }
+installed() {
+  [[ -f "$HOME/.agents/skills/$1/SKILL.md" \
+    && -e "$HOME/.claude/skills/$1" \
+    && -e "$HOME/.gemini/antigravity-cli/skills/$1" ]]
+}
 
 while read -r source name _; do
   [[ -z "${source:-}" || "$source" == \#* ]] && continue
@@ -60,8 +65,8 @@ while read -r source name _; do
   else
     info "Installing $name from $source …"
     # codex installs into ~/.agents/skills, which Cursor, OpenCode, and Pi also
-    # read; claude-code adds the ~/.claude/skills symlink.
-    if skills add "$source" --skill "$name" -g -a codex claude-code -y >/dev/null && installed "$name"; then
+    # read; claude-code and antigravity-cli add their global symlinks.
+    if skills add "$source" --skill "$name" -g -a codex claude-code antigravity-cli -y >/dev/null && installed "$name"; then
       done_ "$name"
     else
       warn "$name install failed"; status=1

@@ -93,6 +93,7 @@ Installed via `configuration.nix` (homebrew.brews), unless noted otherwise.
 | `opencode` | `configuration.nix` (homebrew.brews) | AI coding agent, built for the terminal |
 | `pi` | npm (`@earendil-works/pi-coding-agent` in `home/npm-globals.txt`, installed by `./npm-globals.sh` into `~/.local/share/npm-global`) | Minimal coding agent harness ([pi.dev](https://pi.dev)); global instructions at `~/.pi/agent/AGENTS.md` |
 | `agent` / `cursor-agent` | Cursor's native installer (`bootstrap.sh`, into `~/.local/bin`) | Cursor's agent CLI; self-updating, `agent update` on the spot — aliased to `aa` in `home.nix`'s `programs.zsh.shellAliases` |
+| `agy` | `configuration.nix` (homebrew.casks: `antigravity-cli`) | Google Antigravity CLI: terminal interface for Antigravity agents. Auto-updates disabled so Homebrew (`brew upgrade --cask antigravity-cli` / `./update.sh`) manages upgrades. Global instructions symlinked from `home/AGENTS.md` to `~/.gemini/AGENTS.md`; repo skills symlinked into `~/.gemini/config/skills/` |
 
 #### Agent-facing npm CLIs
 
@@ -106,16 +107,16 @@ All declared in `home/npm-globals.txt` and installed by `./npm-globals.sh` into 
 
 #### Shared agent skills
 
-Claude Code, Codex CLI, Cursor, OpenCode, and Pi all read the same open `SKILL.md` format (YAML frontmatter with `name`/`description`, then markdown instructions). Codex, Cursor, OpenCode, and Pi scan `~/.agents/skills` natively; Claude Code only reads its own `~/.claude/skills`, so `home.nix` symlinks each skill into both directories from one canonical copy in this repo's `home/skills/<name>/`.
+Claude Code, Codex CLI, Cursor, OpenCode, Pi, and Antigravity CLI all read the same open `SKILL.md` format (YAML frontmatter with `name`/`description`, then markdown instructions). Codex, Cursor, OpenCode, and Pi scan `~/.agents/skills` natively; Claude Code reads `~/.claude/skills` and Antigravity CLI reads `~/.gemini/config/skills`, so `home.nix` symlinks each skill into all three directories from one canonical copy in this repo's `home/skills/<name>/`.
 
 | Skill | Canonical source | Symlinked into |
 |-------|-------------------|-----------------|
-| `smell` | `home/skills/smell/SKILL.md` | `~/.agents/skills/smell`, `~/.claude/skills/smell` |
-| `commit-message` | `home/skills/commit-message/SKILL.md` | `~/.agents/skills/commit-message`, `~/.claude/skills/commit-message` |
-| `pr-description` | `home/skills/pr-description/SKILL.md` | `~/.agents/skills/pr-description`, `~/.claude/skills/pr-description` |
-| `architecture-plan` | `home/skills/architecture-plan/SKILL.md` | `~/.agents/skills/architecture-plan`, `~/.claude/skills/architecture-plan` |
+| `smell` | `home/skills/smell/SKILL.md` | `~/.agents/skills/smell`, `~/.claude/skills/smell`, `~/.gemini/config/skills/smell` |
+| `commit-message` | `home/skills/commit-message/SKILL.md` | `~/.agents/skills/commit-message`, `~/.claude/skills/commit-message`, `~/.gemini/config/skills/commit-message` |
+| `pr-description` | `home/skills/pr-description/SKILL.md` | `~/.agents/skills/pr-description`, `~/.claude/skills/pr-description`, `~/.gemini/config/skills/pr-description` |
+| `architecture-plan` | `home/skills/architecture-plan/SKILL.md` | `~/.agents/skills/architecture-plan`, `~/.claude/skills/architecture-plan`, `~/.gemini/config/skills/architecture-plan` |
 
-Third-party skills are declared in `home/agent-skills.txt` and installed by `./agent-skills.sh` with `npx skills add <source> --skill <name> -g`: a real copy in `~/.agents/skills`, symlinked into `~/.claude/skills`. `./update.sh` runs `npx skills update -g`.
+Third-party skills are declared in `home/agent-skills.txt` and installed by `./agent-skills.sh` with `npx skills add <source> --skill <name> -g`: a real copy in `~/.agents/skills`, symlinked into `~/.claude/skills` and `~/.gemini/antigravity-cli/skills`. `./update.sh` runs `npx skills update -g`.
 
 | Skill | Source repo | Notes |
 |-------|-------------|-------|
