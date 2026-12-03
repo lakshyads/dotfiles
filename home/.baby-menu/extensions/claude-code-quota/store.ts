@@ -11,11 +11,18 @@ export type QuotaWindow = {
   disabledReason?: string;
 };
 
+export type BankedReset = {
+  label: string;
+  count: number;
+  expiresAt?: string;
+};
+
 export type ClaudeQuotaSnapshot = {
   source: "oauth" | "cli";
   accountEmail?: string;
   plan?: string;
   windows: QuotaWindow[];
+  bankedResets?: BankedReset[];
   refreshedAt: string;
   stale: boolean;
 };

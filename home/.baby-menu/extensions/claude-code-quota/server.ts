@@ -19,11 +19,18 @@ type QuotaWindow = {
   disabledReason?: string;
 };
 
+type BankedReset = {
+  label: string;
+  count: number;
+  expiresAt?: string;
+};
+
 type ClaudeQuotaSnapshot = {
   source: "oauth" | "cli";
   accountEmail?: string;
   plan?: string;
   windows: QuotaWindow[];
+  bankedResets?: BankedReset[];
   refreshedAt: string;
   stale: boolean;
 };
@@ -121,17 +128,109 @@ async function resolveCredentialCandidates(): Promise<OAuthCredential[]> {
   return usable;
 }
 
+const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
+const CLAUDE_CLI_VERSION_FALLBACK = "2.1.333";
+
+let cachedCliVersion: string | undefined;
+
+function claudeCliVersion(): Promise<string> {
+  if (cachedCliVersion) return Promise.resolve(cachedCliVersion);
+  return new Promise((resolve) => {
+    execFile("claude", ["--version"], { timeout: 3_000 }, (error, stdout) => {
+      const match = !error ? stdout.match(/\d+\.\d+\.\d+/) : null;
+      cachedCliVersion = match?.[0] ?? CLAUDE_CLI_VERSION_FALLBACK;
+      resolve(cachedCliVersion);
+    });
+  });
+}
+
 async function fetchOAuthUsage(token: string): Promise<{ status: number; body?: Record<string, unknown> }> {
-  const res = await fetch("https://api.anthropic.com/api/oauth/usage", {
+  const version = await claudeCliVersion();
+  const res = await fetch(`${USAGE_URL}?cedar_ember=1&skip_spend=1`, {
     headers: {
       Authorization: `Bearer ${token}`,
       "anthropic-beta": "oauth-2025-04-20",
+      "user-agent": `claude-cli/${version} (external, cli)`,
     },
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) return { status: res.status };
   const body = (await res.json()) as Record<string, unknown>;
   return { status: res.status, body };
+}
+
+const RESET_CLEAR_IDS = [
+  "five_hour",
+  "seven_day",
+  "seven_day_opus",
+  "seven_day_sonnet",
+  "seven_day_overage_included",
+  "seven_day_cowork",
+  "seven_day_omelette",
+  "seven_day_oauth_apps",
+] as const;
+
+function parseClears(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && RESET_CLEAR_IDS.some((id) => id === item));
+}
+
+function resetKind(grant: { type?: string; givesBackWeekly: boolean; clears: string[] }): string {
+  if (grant.givesBackWeekly) return "fable";
+  if (grant.type === "session" || grant.type === "weekly" || grant.type === "full") return grant.type;
+  const clearsFiveHour = grant.clears.includes("five_hour");
+  const clearsOther = grant.clears.some((id) => id !== "five_hour");
+  if (clearsFiveHour && !clearsOther) return "session";
+  if (clearsOther && !clearsFiveHour) return "weekly";
+  return "full";
+}
+
+const RESET_KIND_LABEL: Record<string, string> = {
+  session: "5-hour",
+  weekly: "weekly",
+  fable: "fable",
+  full: "full",
+};
+
+function parseBankedResets(body: Record<string, unknown>): BankedReset[] | undefined {
+  const block = body.cedar_ember;
+  if (!block || typeof block !== "object" || Array.isArray(block)) return undefined;
+  const record = block as Record<string, unknown>;
+  const rawGrants = Array.isArray(record.grants) ? record.grants : [];
+  const now = Date.now();
+  const grouped = new Map<string, BankedReset>();
+
+  for (const raw of rawGrants) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const grant = raw as Record<string, unknown>;
+    if (grant.paused === true) continue;
+    const resetsLeft =
+      typeof grant.resets_left === "number" && Number.isFinite(grant.resets_left) ? grant.resets_left : 0;
+    const usableNow = grant.usable_now === true;
+    if (resetsLeft <= 0 && !usableNow) continue;
+
+    let expiresAt: string | undefined;
+    if (typeof grant.ends_at === "string" && grant.ends_at.trim()) {
+      const expiresMs = Date.parse(grant.ends_at);
+      if (!Number.isFinite(expiresMs) || expiresMs <= now) continue;
+      expiresAt = new Date(expiresMs).toISOString();
+    }
+
+    const type = grant.type === "session" || grant.type === "weekly" || grant.type === "full" ? grant.type : undefined;
+    const kind = resetKind({
+      type,
+      givesBackWeekly: grant.gives_back_weekly === true,
+      clears: parseClears(grant.clears),
+    });
+    const count = resetsLeft > 0 ? resetsLeft : 1;
+    const key = `${kind}|${expiresAt ?? ""}`;
+    const existing = grouped.get(key);
+    if (existing) existing.count += count;
+    else grouped.set(key, { label: RESET_KIND_LABEL[kind] ?? kind, count, expiresAt });
+  }
+
+  const resets = [...grouped.values()];
+  return resets.length > 0 ? resets : undefined;
 }
 
 function normalizeOAuthUsage(body: Record<string, unknown>): ClaudeQuotaSnapshot {
@@ -180,6 +279,7 @@ function normalizeOAuthUsage(body: Record<string, unknown>): ClaudeQuotaSnapshot
   return {
     source: "oauth",
     windows,
+    bankedResets: parseBankedResets(body),
     refreshedAt: new Date().toISOString(),
     stale: false,
   };
@@ -325,6 +425,11 @@ export const actions = {
       sourceTried.push(`oauth:${candidate.source}`);
       try {
         const { status, body } = await fetchOAuthUsage(candidate.token);
+        if (status === 429) {
+          const stale = readLastSnapshot(context);
+          if (stale) return { ok: true, data: { ...stale, stale: true } };
+          return { ok: false, error: "Claude quota unavailable", sourceTried };
+        }
         if (status === 200 && body) {
           const snapshot = normalizeOAuthUsage(body);
           if (snapshot.windows.length > 0) {

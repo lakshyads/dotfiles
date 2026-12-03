@@ -60,16 +60,41 @@ function shortReset(resetAt?: string, resetText?: string): string | undefined {
   return resetText?.replace(/^resets in /i, "in ");
 }
 
-function daysUntil(dateStr: string): number | undefined {
-  const ms = Date.parse(dateStr);
+function parseExpiry(value: string): Date | undefined {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnly) return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+  const ms = Date.parse(value);
   if (Number.isNaN(ms)) return undefined;
-  return Math.ceil((ms - Date.now()) / (1000 * 60 * 60 * 24));
+  return new Date(ms);
 }
 
-function formatExpiryDate(dateStr: string): string {
-  const ms = Date.parse(dateStr);
-  if (Number.isNaN(ms)) return dateStr;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(ms));
+function expiryHasTime(value: string): boolean {
+  return /T\d{2}:\d{2}/.test(value);
+}
+
+function daysUntil(dateStr: string): number | undefined {
+  const date = parseExpiry(dateStr);
+  if (!date) return undefined;
+  return Math.ceil((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+}
+
+function formatExpiry(value: string): string {
+  const date = parseExpiry(value);
+  if (!date) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(expiryHasTime(value) ? { hour: "numeric" as const, minute: "2-digit" as const } : {}),
+  }).format(date);
+}
+
+function toDatetimeLocal(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return value.slice(0, 16);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T00:00`;
+  const date = parseExpiry(value);
+  if (!date) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function Header({
@@ -141,18 +166,19 @@ function MetaLine({
   onSetExpiry: (expiresAt: string | undefined) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(expiresAt ?? "");
+  const [draft, setDraft] = useState(expiresAt ? toDatetimeLocal(expiresAt) : "");
 
   useEffect(() => {
-    setDraft(expiresAt ?? "");
+    setDraft(expiresAt ? toDatetimeLocal(expiresAt) : "");
   }, [expiresAt]);
 
   const creditText = credits ? creditsLabel(credits) : undefined;
   const remainingDays = expiresAt ? daysUntil(expiresAt) : undefined;
   const expiringSoon = remainingDays !== undefined && remainingDays <= 7;
+  const expiry = expiresAt ? formatExpiry(expiresAt) : undefined;
   const resetText = availableCount
     ? `${availableCount} free reset${availableCount === 1 ? "" : "s"}${
-        expiresAt ? ` · ${formatExpiryDate(expiresAt)}` : " · set expiry"
+        expiry ? ` · expires ${expiry}` : " · set expiry"
       }`
     : undefined;
 
@@ -161,7 +187,12 @@ function MetaLine({
   if (editing) {
     return (
       <div className="flex items-center gap-1.5">
-        <Input type="date" value={draft} onChange={(event) => setDraft(event.target.value)} className="text-xxs" />
+        <Input
+          type="datetime-local"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          className="text-xxs"
+        />
         <Button
           size="sm"
           variant="primary"

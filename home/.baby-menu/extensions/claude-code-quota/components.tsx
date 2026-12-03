@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { Progress, Skeleton, StatusDot } from "@babymenu/ui";
-import { fetchQuota, findWindow, getCachedQuota, subscribeQuota, type QuotaResult, type QuotaWindow } from "./store";
+import {
+  fetchQuota,
+  findWindow,
+  getCachedQuota,
+  subscribeQuota,
+  type BankedReset,
+  type QuotaResult,
+  type QuotaWindow,
+} from "./store";
 
 function toneForRemaining(percentRemaining: number): "live" | "warn" | "danger" {
   if (percentRemaining <= 10) return "danger";
@@ -101,6 +109,37 @@ function MeterRow({
   );
 }
 
+function formatExpiry(expiresAt?: string): string | undefined {
+  if (!expiresAt) return undefined;
+  const ms = Date.parse(expiresAt);
+  if (Number.isNaN(ms)) return undefined;
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
+}
+
+function expiresSoon(expiresAt?: string): boolean {
+  if (!expiresAt) return false;
+  const ms = Date.parse(expiresAt);
+  if (Number.isNaN(ms)) return false;
+  const days = Math.ceil((ms - Date.now()) / (1000 * 60 * 60 * 24));
+  return days <= 7;
+}
+
+function ResetLine({ reset }: { reset: BankedReset }) {
+  const expiry = formatExpiry(reset.expiresAt);
+  const noun = reset.count === 1 ? "reset" : "resets";
+  return (
+    <span className={`text-xxs ${expiresSoon(reset.expiresAt) ? "text-signal-warn" : "text-ink-soft"}`}>
+      {reset.count} free {reset.label} {noun}
+      {expiry ? ` · expires ${expiry}` : ""}
+    </span>
+  );
+}
+
 function extraHint(window: QuotaWindow): { hint?: string; title?: string } {
   const spent = window.spentUsd;
   const limit = window.limitUsd;
@@ -191,6 +230,9 @@ export function ClaudeCodeQuotaView() {
           <span className="text-xxs text-ink-soft">{extraHint(extraUsage).hint}</span>
         </div>
       ) : null}
+      {result.data.bankedResets?.map((reset) => (
+        <ResetLine key={`${reset.label}|${reset.expiresAt ?? ""}`} reset={reset} />
+      ))}
     </div>
   );
 }
