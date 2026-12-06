@@ -100,7 +100,7 @@ fi
 # ── 5. First switch ──────────────────────────────────────────────────────────
 section "darwin-rebuild switch"
 info "Running first darwin-rebuild switch (this will prompt for your password)..."
-sudo nix run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake "$DOTFILES_DIR#${HOST_LABEL}"
+sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch --flake "$DOTFILES_DIR#${HOST_LABEL}"
 done_ "nix-darwin bootstrapped — packages installed, dotfiles symlinked."
 
 # This shell predates the switch, so pick up what it just installed.
