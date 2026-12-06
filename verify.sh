@@ -324,11 +324,10 @@ done
 
 # ── 10. Nerd Fonts ─────────────────────────────────────────────────────────────
 info "10. Nerd Fonts"
-for font_pattern in "JetBrainsMono" "FiraCode"; do
+for font_pattern in "Hack" "JetBrainsMono" "FiraCode"; do
   label="${font_pattern} Nerd Font"
-  if compgen -G "$HOME/Library/Fonts/${font_pattern}*" >/dev/null 2>&1 \
-    || compgen -G "/Library/Fonts/${font_pattern}*" >/dev/null 2>&1 \
-    || compgen -G "/Library/Fonts/Nix Fonts/${font_pattern}*" >/dev/null 2>&1; then
+  # Home Manager nests fonts under ~/Library/Fonts/HomeManager/truetype/NerdFonts/<Font>/.
+  if find -L "$HOME/Library/Fonts" /Library/Fonts -maxdepth 5 -type f -name "${font_pattern}*" -print -quit 2>/dev/null | grep -q .; then
     pass "$label"
   else
     warn_m "$label not detected (icons may render as boxes)"
