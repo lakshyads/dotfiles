@@ -86,6 +86,7 @@ in
       coo = "codex --sandbox danger-full-access --ask-for-approval never";
       aa = "cursor-agent"; 
       aaa = "cursor-agent -f --trust"; 
+      agg = "agy --dangerously-skip-permissions";
     };
 
     initContent = lib.mkMerge [
