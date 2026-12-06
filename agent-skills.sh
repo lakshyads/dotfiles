@@ -7,7 +7,7 @@
 #   ./agent-skills.sh check    # report only; exit 1 if anything is missing (verify.sh)
 #
 # Skills land in ~/.agents/skills with symlinks in ~/.claude/skills and
-# ~/.gemini/antigravity-cli/skills, and
+# ~/.gemini/config/skills, and
 # `npx skills` records them in ~/.agents/.skill-lock.json, so an on-the-spot
 # `npx skills add ... -g` or `npx skills update -g` converges with this.
 # The repo's own skills (home/skills/) are linked by home.nix, not here.
@@ -53,7 +53,7 @@ fi
 installed() {
   [[ -f "$HOME/.agents/skills/$1/SKILL.md" \
     && -e "$HOME/.claude/skills/$1" \
-    && -e "$HOME/.gemini/antigravity-cli/skills/$1" ]]
+    && -e "$HOME/.gemini/config/skills/$1" ]]
 }
 
 while read -r source name _; do

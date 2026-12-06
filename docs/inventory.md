@@ -116,7 +116,7 @@ Claude Code, Codex CLI, Cursor, OpenCode, Pi, and Antigravity CLI all read the s
 | `pr-description` | `home/skills/pr-description/SKILL.md` | `~/.agents/skills/pr-description`, `~/.claude/skills/pr-description`, `~/.gemini/config/skills/pr-description` |
 | `architecture-plan` | `home/skills/architecture-plan/SKILL.md` | `~/.agents/skills/architecture-plan`, `~/.claude/skills/architecture-plan`, `~/.gemini/config/skills/architecture-plan` |
 
-Third-party skills are declared in `home/agent-skills.txt` and installed by `./agent-skills.sh` with `npx skills add <source> --skill <name> -g`: a real copy in `~/.agents/skills`, symlinked into `~/.claude/skills` and `~/.gemini/antigravity-cli/skills`. `./update.sh` runs `npx skills update -g`.
+Third-party skills are declared in `home/agent-skills.txt` and installed by `./agent-skills.sh` with `npx skills add <source> --skill <name> -g`: a real copy in `~/.agents/skills`, symlinked into `~/.claude/skills` and `~/.gemini/config/skills`. `./update.sh` runs `npx skills update -g`.
 
 | Skill | Source repo | Notes |
 |-------|-------------|-------|
