@@ -233,7 +233,7 @@ echo
 echo "  5. Launch Docker Desktop once to complete its install:"
 echo "       open -a Docker"
 echo
-echo "  6. Sign into GUI apps (Chrome, Cursor, VS Code)"
+echo "  6. Sign into GUI apps (Chrome, Grok Build / Cursor, VS Code)"
 echo
 echo "  7. Authenticate Claude Code:"
 echo "       claude"

@@ -297,7 +297,7 @@ APPS=(
   "Ghostty"
   "WezTerm"
   "Visual Studio Code"
-  "Cursor"
+  "Grok Build"
   "Docker"
   "Google Chrome"
   "Firefox"
@@ -311,8 +311,10 @@ APPS=(
   "Granola"
   "Postman"
   "Baby Menu"
+  "Whimsical"
   "Claude"
   "ChatGPT"
+  "Infinitary"
 )
 for app in "${APPS[@]}"; do
   if [[ -d "/Applications/$app.app" ]]; then

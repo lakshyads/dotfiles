@@ -30,7 +30,7 @@ All declared in `configuration.nix`'s `homebrew.casks` (applied via `darwin-rebu
 | Ghostty | `configuration.nix` (homebrew.casks) | Terminal | GPU-accelerated; replaces iTerm2 |
 | WezTerm | `configuration.nix` (homebrew.casks) | Terminal | GPU-accelerated, cross-platform terminal emulator |
 | Visual Studio Code | `configuration.nix` (homebrew.casks) | Editor | |
-| Cursor | `configuration.nix` (homebrew.casks) | Editor | AI-native code editor. Cursor can read personal rules from `~/.cursor/rules/*.mdc`; `home/AGENTS.md` is deliberately not wired there. It does scan `~/.agents/skills` |
+| Grok Build (formerly Cursor) | `configuration.nix` (homebrew.casks: `grok-build-app`) | Editor | AI-native code editor (renamed from `cursor`; installs `Grok Build.app` plus `cursor` and `grok-build` binaries). Can read personal rules from `~/.cursor/rules/*.mdc`; `home/AGENTS.md` is deliberately not wired there. Scans `~/.agents/skills` |
 | Docker Desktop | `configuration.nix` (homebrew.casks) | Containers | Provides `docker` and `docker compose` CLIs — see [Docker cheat sheet](cheatsheets/docker-cheatsheet.md) |
 | Google Chrome | `configuration.nix` (homebrew.casks) | Browser | |
 | Firefox | `configuration.nix` (homebrew.casks) | Browser | |
@@ -45,8 +45,10 @@ All declared in `configuration.nix`'s `homebrew.casks` (applied via `darwin-rebu
 | Granola | `configuration.nix` (homebrew.casks) | Productivity | AI-powered notepad for meetings |
 | Postman | `configuration.nix` (homebrew.casks) | API Testing | REST client |
 | Baby Menu | `configuration.nix` (homebrew.casks: `kunchenguid/tap/baby-menu`) | Productivity | Agent-editable macOS menu bar — ask Claude/Codex (or a custom ACP agent) to add widgets. Extensions, `preferences.json`, and `agents.json` are edit-in-place via `home.nix`'s `mkOutOfStoreSymlink` + `home.activation.backupBabyMenuConfig` (`home/.baby-menu/`); SQLite DB and caches stay machine-local under `~/.baby-menu/` |
+| Whimsical | `configuration.nix` (homebrew.casks) | Productivity | Visual workspace for flowcharts, wireframes, and docs |
 | Claude (desktop) | `configuration.nix` (homebrew.casks: `claude`) | AI | Anthropic Claude desktop app |
 | ChatGPT (desktop, includes Codex) | `configuration.nix` (homebrew.casks: `chatgpt`) | AI | OpenAI desktop app with ChatGPT and Codex (replaced the `codex-app` cask); global instructions symlinked from `home/AGENTS.md` to `~/.codex/AGENTS.md` |
+| Infinitary | `configuration.nix` (homebrew.casks: `infinitary-labs/tap/infinitary@alpha`) | AI | Open-source AI studio desktop app (alpha channel) coordinating a crew of local coding agents; updates managed by Homebrew |
 ---
 
 ## CLI Tools & Utilities
@@ -137,7 +139,7 @@ See [git cheatsheet — Code smell review](cheatsheets/git-cheatsheet.md), [git 
 | Tool | Installed via | Description |
 |------|---------------|-------------|
 | `terraform` | `configuration.nix` (homebrew.brews, tap: `hashicorp/tap`) | Infrastructure-as-code CLI |
-| `stripe` | `configuration.nix` (homebrew.brews, tap: `stripe/stripe-cli`) | Stripe CLI: webhook testing, API calls |
+| `stripe` | `configuration.nix` (homebrew.brews: `stripe-cli`) | Stripe CLI: webhook testing, API calls |
 
 ### Shell productivity
 

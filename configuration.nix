@@ -48,8 +48,8 @@
 
     taps = [
       "hashicorp/tap"
-      "stripe/stripe-cli"
       "kunchenguid/tap"
+      "infinitary-labs/tap"
     ];
 
     # Every CLI tool lives here, not in Nix, so `brew upgrade <tool>` on the
@@ -89,7 +89,7 @@
       "opencode"
       "herdr"           # agent multiplexer for the terminal (config in home/.config/herdr)
       "hashicorp/tap/terraform"
-      "stripe/stripe-cli/stripe"
+      "stripe-cli"
     ];
 
     casks = [
@@ -101,12 +101,13 @@
       "ghostty"
       "wezterm"
       "visual-studio-code"
-      "cursor"
+      "grok-build-app"  # formerly cursor (installs Grok Build.app + cursor/grok-build binaries)
       # AI coding tools
       "claude"          # desktop app; the claude CLI uses Anthropic's native installer (bootstrap.sh)
       "codex"
       "chatgpt"         # ChatGPT + Codex desktop app (replaces the discontinued codex-app cask)
       "antigravity-cli" # binary: agy (auto-updates disabled so Homebrew manages upgrades)
+      "infinitary-labs/tap/infinitary@alpha" # AI studio desktop app (alpha channel; https://github.com/infinitary-labs/infinitary-apps)
       # Browsers
       "google-chrome"
       "firefox"
@@ -119,6 +120,7 @@
       "obsidian"
       "bitwarden"       # password manager; Firefox Touch ID manifest seeded by home.nix
       "kunchenguid/tap/baby-menu"  # agent-editable menu bar (https://github.com/kunchenguid/baby-menu)
+      "whimsical"
       # API testing
       "granola"
       "postman"
