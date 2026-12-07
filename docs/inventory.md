@@ -35,6 +35,7 @@ All declared in `configuration.nix`'s `homebrew.casks` (applied via `darwin-rebu
 | Google Chrome | `configuration.nix` (homebrew.casks) | Browser | |
 | Firefox | `configuration.nix` (homebrew.casks) | Browser | |
 | Google Cloud CLI | `configuration.nix` (homebrew.casks) | Cloud | Includes `gcloud`, `gsutil`, `bq`; kubectl installed on demand |
+| Tailscale | `configuration.nix` (homebrew.casks: `tailscale-app`) | Networking | WireGuard-based mesh VPN (standalone app, self-updating). Also installs the `tailscale` CLI to `/usr/local/bin`. Sign in from the menu bar after first launch |
 | Rectangle | `configuration.nix` (homebrew.casks) | Productivity | Keyboard-driven window tiling |
 | AppCleaner | `configuration.nix` (homebrew.casks) | Productivity | Clean app uninstalls |
 | Maccy | `configuration.nix` (homebrew.casks) | Productivity | Clipboard history (Cmd+Shift+C) |

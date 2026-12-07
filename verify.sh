@@ -312,6 +312,7 @@ APPS=(
   "Postman"
   "Baby Menu"
   "Whimsical"
+  "Tailscale"
   "Claude"
   "ChatGPT"
   "Infinitary"

@@ -97,6 +97,8 @@
       "docker-desktop"
       # Cloud tooling
       "gcloud-cli"
+      # Networking
+      "tailscale-app"   # WireGuard mesh VPN; also installs the tailscale CLI to /usr/local/bin
       # Terminal emulators & editors
       "ghostty"
       "wezterm"
