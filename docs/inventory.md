@@ -141,6 +141,7 @@ See [git cheatsheet — Code smell review](cheatsheets/git-cheatsheet.md), [git 
 |------|---------------|-------------|
 | `terraform` | `configuration.nix` (homebrew.brews, tap: `hashicorp/tap`) | Infrastructure-as-code CLI |
 | `stripe` | `configuration.nix` (homebrew.brews: `stripe-cli`) | Stripe CLI: webhook testing, API calls |
+| `supabase` | `configuration.nix` (homebrew.brews, tap: `supabase/tap`) | Supabase CLI: local dev stack, migrations, edge functions |
 
 ### Shell productivity
 

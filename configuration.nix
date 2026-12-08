@@ -50,6 +50,7 @@
       "hashicorp/tap"
       "kunchenguid/tap"
       "infinitary-labs/tap"
+      "supabase/tap"
     ];
 
     # Every CLI tool lives here, not in Nix, so `brew upgrade <tool>` on the
@@ -90,6 +91,7 @@
       "herdr"           # agent multiplexer for the terminal (config in home/.config/herdr)
       "hashicorp/tap/terraform"
       "stripe-cli"
+      "supabase/tap/supabase"
     ];
 
     casks = [

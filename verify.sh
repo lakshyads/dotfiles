@@ -197,7 +197,7 @@ check_contains "$HOME/.zshrc" "atuin"                   ".zshrc: initializes atu
 # ── 4. CLI Tools (Homebrew: configuration.nix's homebrew.brews) ───────────────
 info "4. CLI Tools (Homebrew)"
 for tool in starship zoxide atuin fzf rg fd bat eza delta dust btop tldr jq tree wget \
-            git gh lazygit nvim tree-sitter opencode herdr terraform stripe; do
+            git gh lazygit nvim tree-sitter opencode herdr terraform stripe supabase; do
   check_from "$tool" /opt/homebrew/bin
 done
 
