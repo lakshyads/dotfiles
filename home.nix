@@ -36,6 +36,8 @@ in
     # also read it to detect an npm-global install for their `update` command.
     envExtra = ''
       export NPM_CONFIG_PREFIX="$HOME/.local/share/npm-global"
+      # Claude Code function hooks (opt-in), needed by firstmate's Calm mod.
+      export CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1
     '';
     autosuggestion.enable = true;      # ghost text from history (replaces zsh-autosuggestions)
     syntaxHighlighting.enable = true;  # commands turn green when valid (replaces zsh-syntax-highlighting)
