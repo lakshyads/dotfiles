@@ -2,10 +2,11 @@
 
 A reproducible macOS development environment, managed with **nix-darwin** and **home-manager**. Clone this repo onto a fresh Mac, run one script, and you get:
 
-- A modern terminal stack (Ghostty + WezTerm) with an actively-maintained cross-shell prompt (Starship)
+- A modern terminal stack (Ghostty + WezTerm) with an actively maintained cross-shell prompt (Starship)
 - Language runtimes pinned per-project via asdf
-- Rust-based CLI replacements for classic Unix tools, all aliased transparently
+- Rust-based CLI replacements for classic Unix tools, with `ls`, `cat`, `top`, and `du` aliased to theirs
 - Code editors, containers, cloud tools, and developer utilities — declared once, applied atomically
+- Coding-agent CLIs that share one set of global instructions (`home/AGENTS.md`) and skills (`home/skills/`)
 - Everything wired together via `flake.nix`, `configuration.nix`, `home.nix`, and a bootstrap script
 
 See [`docs/inventory.md`](docs/inventory.md) for the complete list of every installed tool, app, and runtime — including how each one is installed.
@@ -27,13 +28,14 @@ See [`docs/inventory.md`](docs/inventory.md) for the complete list of every inst
   - [4. Launch Docker Desktop Once](#4-launch-docker-desktop-once)
   - [5. Sign Into GUI Apps](#5-sign-into-gui-apps)
   - [6. Authenticate Cloud CLIs](#6-authenticate-cloud-clis-as-needed)
-  - [7. Authenticate Claude Code](#7-authenticate-claude-code)
+  - [7. Authenticate Claude Code and Cursor CLI](#7-authenticate-claude-code-and-cursor-cli)
   - [8. Optional: Enable Atuin History Sync](#8-optional-enable-atuin-history-sync)
   - [9. Optional: Set Ghostty as Default Terminal](#9-optional-set-ghostty-as-default-terminal)
   - [10. Optional: Personalize Theme & Font](#10-optional-personalize-theme--font)
 - [Daily Usage: Keybindings & Commands](#daily-usage-keybindings--commands)
 - [Customization](#customization)
 - [Updating Your Setup](#updating-your-setup)
+  - [Apply config changes from another machine](#apply-config-changes-from-another-machine)
   - [Update everything](#update-everything)
   - [Update just Homebrew packages](#update-just-homebrew-packages)
   - [Roll back a bad switch](#roll-back-a-bad-switch)
@@ -71,9 +73,17 @@ chmod +x bootstrap.sh      # first time only; see note below
 ./bootstrap.sh
 ```
 
-`bootstrap.sh` is the single entry point. In order, it: installs Xcode CLT if missing, installs Determinate Nix if missing, symlinks the repo to `~/.dotfiles`, runs the first `darwin-rebuild switch` (this installs every package — Homebrew via nix-homebrew, CLI tools via home-manager — and wires up every dotfile symlink), then registers asdf plugins and installs runtimes from `.tool-versions`, and finally prompts for your git identity.
+`bootstrap.sh` is the single entry point. In order, it:
 
-It's designed to be re-run: some steps (Xcode CLT install, first Nix install) deliberately exit and ask you to re-run once they finish, since they need a fresh shell or a GUI installer to complete first. Pass `--full` to skip the interactive git-identity prompt (just reports current state instead):
+1. Installs the Xcode Command Line Tools and Determinate Nix, if missing.
+2. Symlinks the repo to `~/.dotfiles` (`home.nix` points every dotfile symlink through that path).
+3. Checks the `user` in `flake.nix` against your macOS username and offers to fix it.
+4. Runs the first `darwin-rebuild switch`: installs every CLI tool and GUI app through Homebrew (via nix-homebrew), applies macOS defaults, and wires up every dotfile symlink.
+5. Registers asdf plugins and installs runtimes from `.tool-versions`, then installs global npm CLIs (`home/npm-globals.txt`) and third-party agent skills (`home/agent-skills.txt`).
+6. Installs the Claude Code (`claude`) and Cursor (`agent`) CLIs with their own self-updating installers.
+7. Prompts for your git default branch and identity.
+
+It's designed to be re-run: some steps (Xcode CLT install, first Nix install) deliberately exit and ask you to re-run once they finish, since they need a fresh shell or a GUI installer to complete first. Pass `--full` to run without prompts (the username and git identity are reported, not asked):
 
 ```bash
 ./bootstrap.sh --full
@@ -89,7 +99,7 @@ To verify everything installed correctly in a new shell:
 ./verify.sh
 ```
 
-This runs non-destructive smoke tests: checks every CLI tool resolves, every dotfile symlink is wired correctly, every GUI app is installed, language runtimes match `.tool-versions`, fonts are detected, and Git is configured. It also runs `nix flake check --no-build` as its first check — that's the primary structural contract now (anything declared in `configuration.nix`/`home.nix` that fails to evaluate fails there first). Exit 0 on success, 1 with a failure summary otherwise.
+This runs non-destructive smoke tests: checks every CLI tool resolves to the channel that installs it, every dotfile symlink is wired correctly, every GUI app is installed, language runtimes match `.tool-versions`, npm globals and agent skills are in sync, fonts are detected, and Git is configured. It also runs `nix flake check --no-build` as its first check — that's the primary structural contract now (anything declared in `configuration.nix`/`home.nix` that fails to evaluate fails there first). Exit 0 on success, 1 with a failure summary otherwise.
 
 After the first bootstrap, day-to-day changes to configuration go through:
 
@@ -110,12 +120,13 @@ See [`docs/inventory.md`](docs/inventory.md) for a full list of what's provision
 
 ### Terminal & Shell
 
-- **Ghostty** and **WezTerm**, both themed `rose-pine-moon` with Hack Nerd Font, 25M-line scrollback, and split keybindings
-- **Quick Terminal** (Quake-style dropdown) bound to ```Ctrl+` ```; see manual steps for required permission
+- **Ghostty** and **WezTerm**, both themed `rose-pine-moon` with Hack Nerd Font. Ghostty is the fuller setup: 25M-line scrollback, split keybindings, and a Quick Terminal; WezTerm is a minimal, translucent alternative
+- **Quick Terminal** (Ghostty's Quake-style dropdown) bound to ```Ctrl+` ```; see manual steps for required permission
 - **Zsh** with native home-manager plugin support (autosuggestions, syntax-highlighting) — see [`home.nix`](home.nix)'s `programs.zsh` block
 - **Starship** prompt showing directory, git branch + status, active language version, and command duration
 - **Atuin** replacing `Ctrl+R` with a full-screen SQLite-backed history search
-- **herdr**, a terminal-based agent multiplexer (tmux-style `Ctrl+B` prefix), for running multiple coding agent sessions side by side
+- **herdr**, a terminal-based agent multiplexer (tmux-style `Ctrl+B` prefix), for running multiple coding agent sessions side by side, plus a `wtnew` shell function that opens git worktrees as herdr sessions
+- **Agent shortcuts**: short aliases for each coding-agent CLI, defined in `home.nix`'s `programs.zsh.shellAliases`
 
 ### CLI Tools & Aliases
 
@@ -162,7 +173,7 @@ git config --global pull.rebase true
 git config --global rebase.autoStash true
 ```
 
-This is deliberately kept out of home-manager's `programs.git` — that would make `~/.gitconfig` an immutable Nix-store symlink. Full recommended git config and a workflow reference are in [`docs/cheatsheets/git-cheatsheet.md`](docs/cheatsheets/git-cheatsheet.md).
+Identity is deliberately kept out of home-manager: it lives in the mutable `~/.gitconfig`, so it can differ per machine. Shared settings (delta as the pager, `zdiff3` conflict style) are declared in `home.nix`'s `programs.git` and written to `~/.config/git/config`. Full recommended git config and a workflow reference are in [`docs/cheatsheets/git-cheatsheet.md`](docs/cheatsheets/git-cheatsheet.md).
 
 ### 3. Authenticate GitHub CLI
 
@@ -174,7 +185,7 @@ gh auth login                   # follow prompts, choose SSH or HTTPS
 
 First launch triggers a macOS prompt to install a privileged helper. Click through it. After that, `docker` and `docker compose` work from any terminal.
 
-Docker Desktop also appends a CLI completions block to `~/.zshrc` on first launch — but `~/.zshrc` is now home-manager generated (not a plain file), so that append doesn't persist across a `./rebuild.sh`. The Docker completions fpath addition is already handled declaratively in `home.nix`'s `programs.zsh.initContent`, so this is a no-op in practice.
+Docker Desktop may try to append a CLI completions block to `~/.zshrc` on first launch. `~/.zshrc` is generated by home-manager, so that append doesn't survive a `./rebuild.sh`; the Docker completions path is already added in `home.nix`'s `programs.zsh.initContent`, so nothing is lost.
 
 ### 5. Sign Into GUI Apps
 
@@ -194,14 +205,15 @@ gcloud auth application-default login   # for SDK libraries
 # Skip if you don't use GCP
 ```
 
-### 7. Authenticate Claude Code
+### 7. Authenticate Claude Code and Cursor CLI
 
 ```bash
 claude          # first run opens browser for OAuth login
 claude doctor   # verifies installation + auth
+agent login     # Cursor CLI
 ```
 
-Requires a paid Anthropic account (Pro, Max, Team, Enterprise, or Console with API credits). The `claude` CLI is installed by `bootstrap.sh` with Anthropic's native installer and updates itself — see the [Claude Code cheat sheet](docs/cheatsheets/claude-code-cheatsheet.md#installation--authentication).
+Requires a paid Anthropic account (Pro, Max, Team, Enterprise, or Console with API credits). Both CLIs are installed by `bootstrap.sh` with their vendors' native installers and update themselves — see the [Claude Code cheat sheet](docs/cheatsheets/claude-code-cheatsheet.md#installation--authentication) and [Cursor CLI cheat sheet](docs/cheatsheets/cursor-cli-cheatsheet.md).
 
 ### 8. Optional: Enable Atuin History Sync
 
@@ -225,11 +237,11 @@ System Settings > Desktop & Dock > Scroll to "Default web browser / Default term
 The defaults are chosen carefully, but if you want to customize:
 
 - **Ghostty theme:** edit `home/.config/ghostty/config`, change the `theme = ...` line. Preview options with `ghostty +list-themes`.
-- **Font:** Hack Nerd Font is the primary system font (Ghostty + WezTerm). JetBrains Mono and Fira Code are also installed (via `home.nix`'s `home.packages`) as alternatives — to switch, change `font-family` in `home/.config/ghostty/config` and `config.font`/`config.window_frame.font` in `home/.config/wezterm/wezterm.lua` to `JetBrainsMono Nerd Font` or `FiraCode Nerd Font`, then run `./rebuild.sh`.
+- **Font:** Hack Nerd Font is the primary terminal font (Ghostty + WezTerm). JetBrains Mono and Fira Code Nerd Fonts are also installed (via `home.nix`'s `home.packages`) as alternatives — to switch, change `font-family` in `home/.config/ghostty/config` and `config.font` in `home/.config/wezterm/wezterm.lua` to `JetBrainsMono Nerd Font` or `FiraCode Nerd Font`. Both files are edit-in-place, so no rebuild is needed.
 - **Starship prompt:** edit `home.nix`'s `xdg.configFile."starship.toml"` block, then run `./rebuild.sh`.
 - **Shell aliases:** edit `home.nix`'s `programs.zsh.shellAliases`, then run `./rebuild.sh`.
 
-`home/.config/{wezterm,ghostty,nvim,herdr}/` and `home/.baby-menu/` files are edit-in-place — home-manager symlinks them directly into place (`mkOutOfStoreSymlink`), so editing them takes effect immediately, no rebuild needed. Everything else (packages, shell aliases, Starship settings) requires `./rebuild.sh` to apply.
+The config files under `home/` (terminal, editor, herdr, LinearMouse, Baby Menu, Claude Code settings, agent instructions and skills) are edit-in-place — home-manager symlinks them into place (`mkOutOfStoreSymlink`), so edits take effect immediately, no rebuild needed. The manifests (`home/npm-globals.txt`, `home/agent-skills.txt`, `home/.tool-versions`) need their install step, and anything in `configuration.nix` or `home.nix` (packages, shell aliases, Starship settings, a new symlink) requires `./rebuild.sh` to apply.
 
 <p align="right"><a href="#table-of-contents">↑ Back to top</a></p>
 
@@ -271,6 +283,8 @@ This repo is meant to be forked and personalized. The files worth editing:
 | `home/.config/linearmouse/linearmouse.json` | Mouse settings (side buttons, scroll direction, acceleration). Edit via the LinearMouse GUI; changes write back to the file automatically. |
 | `home/.baby-menu/` | Baby Menu extensions, preferences, and custom agents. Agent edits write through the symlink; DB/caches stay under `~/.baby-menu/` only. |
 | `home/AGENTS.md` | Shared agent instructions, symlinked into Claude Code, Codex, opencode, Pi, and Antigravity CLI. Cursor can read personal rules from `~/.cursor/rules/*.mdc`, but these instructions are deliberately not wired there. |
+| `home/skills/` | The repo's own agent skills (`smell`, `commit-message`, `pr-description`, `architecture-plan`), symlinked into every agent's skills folder — see [`docs/inventory.md`](docs/inventory.md#shared-agent-skills). |
+| `home/.claude/` | Claude Code `settings.json` (model, hooks, plugins, statusline) and `statusline-command.sh`. Edit-in-place. |
 
 After any changes, commit them to your dotfiles repo. Other machines pick up changes with `git pull && ./rebuild.sh` (or `./bootstrap.sh` on a machine that hasn't been bootstrapped yet).
 
@@ -280,37 +294,32 @@ After any changes, commit them to your dotfiles repo. Other machines pick up cha
 
 ## Updating Your Setup
 
-### Update everything
+### Apply config changes from another machine
 
 ```bash
 git pull
 ./rebuild.sh
 ```
 
-`darwin-rebuild switch` (what `./rebuild.sh` runs) re-applies `configuration.nix` and `home.nix` in one atomic step: any newly declared Homebrew packages, any config or dotfile symlink changes; `./rebuild.sh` then installs anything new in `home/npm-globals.txt` and `home/agent-skills.txt`. There's no separate "install new Brewfile entries" step anymore — `Brewfile` is a retired stub; `configuration.nix`'s `homebrew` block is what `darwin-rebuild switch` reads. Rebuild only installs what's missing and never upgrades or downgrades — it does **not** keep packages at latest (`onActivation.autoUpdate` only refreshes Homebrew's metadata). Versions move forward via `./update.sh` or an on-the-spot `brew upgrade <tool>`.
+`darwin-rebuild switch` (what `./rebuild.sh` runs) re-applies `configuration.nix` and `home.nix` in one atomic step: any newly declared Homebrew packages, any config or dotfile symlink changes; `./rebuild.sh` then installs anything new in `home/npm-globals.txt` and `home/agent-skills.txt`. `configuration.nix`'s `homebrew` block is what `darwin-rebuild switch` reads (the root `Brewfile` is a retired stub). Rebuild only installs what's missing and never upgrades or downgrades — it does **not** keep packages at latest (`onActivation.autoUpdate` only refreshes Homebrew's metadata).
 
-For runtime version changes:
+For runtime version changes in `.tool-versions`:
 
 ```bash
 ./bootstrap.sh    # re-registers asdf plugins and runs `asdf install` for anything new in .tool-versions
 ```
 
+### Update everything
+
 To bump the Nix flake's own pins (nixpkgs, nix-darwin, home-manager, nix-homebrew) and upgrade Homebrew packages, the self-updating CLIs (`claude`, `agent`), asdf plugins, global npm CLIs (`home/npm-globals.txt`), and third-party agent skills (`home/agent-skills.txt`) all in one pass:
 
 ```bash
-./update.sh    # nix flake update (then ./rebuild.sh to apply), brew upgrade --greedy, claude/agent update, asdf plugins, unpinned npm globals
+./update.sh    # then ./rebuild.sh to apply the new flake.lock, and commit it
 ```
 
 ### Update just Homebrew packages
 
-Homebrew's own package *versions* (not the declared list, which comes from `configuration.nix`) update via:
-
-```bash
-brew update && brew upgrade && brew upgrade --cask
-brew cleanup
-```
-
-This is independent of `./rebuild.sh` — it updates the installed version of whatever `configuration.nix` already declares, it doesn't change what's declared.
+Homebrew's own package *versions* (not the declared list, which comes from `configuration.nix`) update via `brew upgrade <tool>` for one tool, or the Homebrew section of `./update.sh` (`brew update`, `brew upgrade --greedy`, `brew cleanup`) for all of them. This is independent of `./rebuild.sh` — it updates the installed version of whatever `configuration.nix` already declares, it doesn't change what's declared.
 
 ### Roll back a bad switch
 
@@ -457,46 +466,39 @@ Each is written as a skimmable reference, not a tutorial. Use them when you need
 ```
 dotfiles/
 ├── README.md                  # this file (orientation + daily reference)
-├── CLAUDE.md                  # governance rules for Claude Code working in this repo
-├── bootstrap.sh                # single entry point: fresh-machine bootstrap (idempotent)
-├── rebuild.sh                  # daily use: re-apply configuration.nix/home.nix after editing
+├── AGENTS.md                  # rules for coding agents working in this repo
+├── CLAUDE.md                  # imports AGENTS.md for Claude Code
+├── bootstrap.sh               # single entry point: fresh-machine bootstrap (idempotent)
+├── rebuild.sh                 # daily use: re-apply configuration.nix/home.nix after editing
 ├── update.sh                  # update all package managers and tools
 ├── verify.sh                  # end-to-end smoke test (run after bootstrap.sh)
-├── flake.nix                  # Nix flake entry point (inputs, darwinConfigurations)
+├── npm-globals.sh             # install/upgrade/check global npm CLIs from home/npm-globals.txt
+├── agent-skills.sh            # install/update/check third-party agent skills from home/agent-skills.txt
+├── flake.nix                  # Nix flake entry point (inputs, darwinConfigurations, the `user` line)
 ├── flake.lock                 # pinned input versions
-├── npm-globals.sh              # install/upgrade/check global npm CLIs from home/npm-globals.txt
-├── agent-skills.sh             # install/update/check third-party agent skills from home/agent-skills.txt
-├── configuration.nix           # system defaults + Homebrew (every CLI tool and GUI app)
-├── home.nix                    # home-manager: config only — zsh/starship/git config, dotfile symlinks, fonts
-├── Brewfile                    # RETIRED — pointer stub, superseded by configuration.nix
-├── home/                       # edit-in-place source for home-manager's mkOutOfStoreSymlink files
-│   ├── AGENTS.md                # shared agent instructions (Claude, Codex, opencode, Pi, Antigravity CLI)
-│   ├── .tool-versions            # asdf runtime versions (Node, Python, Go, Java)
-│   ├── npm-globals.txt          # global npm CLIs (pi, *-axi, …)
-│   ├── agent-skills.txt         # third-party agent skills (npx skills)
+├── configuration.nix          # system defaults + Homebrew (every CLI tool and GUI app)
+├── home.nix                   # home-manager: config only — zsh/starship/git config, dotfile symlinks, fonts
+├── Brewfile                   # RETIRED — pointer stub, superseded by configuration.nix
+├── home/                      # edit-in-place source for home-manager's mkOutOfStoreSymlink files
+│   ├── AGENTS.md              # shared agent instructions (Claude, Codex, opencode, Pi, Antigravity CLI)
+│   ├── .tool-versions         # asdf runtime versions
+│   ├── npm-globals.txt        # global npm CLIs (pi, *-axi, …)
+│   ├── agent-skills.txt       # third-party agent skills (npx skills)
+│   ├── skills/                # the repo's own agent skills (smell, commit-message, pr-description, architecture-plan)
 │   ├── .claude/
-│   │   └── settings.json        # Claude Code settings (theme, statusline)
-│   ├── .baby-menu/              # Baby Menu extensions + preferences + agents.json
+│   │   ├── settings.json      # Claude Code settings (model, hooks, plugins, statusline)
+│   │   └── statusline-command.sh
+│   ├── .baby-menu/            # Baby Menu extensions + preferences + agents.json
 │   └── .config/
 │       ├── wezterm/wezterm.lua
 │       ├── ghostty/config
-│       ├── nvim/                # lazy.nvim config: init.lua, vim_config.lua, keys.lua, plugin.lua, plugins/
+│       ├── nvim/              # lazy.nvim config: init.lua, lua/{vim_config,keys,plugin}.lua, lua/plugins/
 │       ├── herdr/config.toml
 │       └── linearmouse/linearmouse.json
 └── docs/
-    ├── inventory.md               # full list of installed apps, tools, and runtimes
-    └── cheatsheets/
-        ├── README.md               # cheatsheet index (also an Obsidian vault folder)
-        ├── nix-cheatsheet.md
-        ├── homebrew-cheatsheet.md
-        ├── asdf-cheatsheet.md
-        ├── ghostty-cheatsheet.md
-        ├── git-cheatsheet.md
-        ├── lazygit-cheatsheet.md
-        ├── modern-cli-cheatsheet.md
-        ├── docker-cheatsheet.md
-        ├── claude-code-cheatsheet.md
-        └── cursor-cli-cheatsheet.md
+    ├── inventory.md           # full list of installed apps, tools, and runtimes
+    └── cheatsheets/           # one skimmable reference per tool (also an Obsidian vault folder)
+        └── README.md          # cheatsheet index
 ```
 
 <p align="right"><a href="#table-of-contents">↑ Back to top</a></p>
@@ -509,12 +511,12 @@ A few choices that drive the rest of the setup. Full context is in the cheat she
 
 - **nix-darwin + home-manager over plain Homebrew + shell scripts**: declarative, atomically-applied config with one-command rollback (`darwin-rebuild --rollback`) beats an imperative install script with no undo. See [`docs/cheatsheets/nix-cheatsheet.md`](docs/cheatsheets/nix-cheatsheet.md).
 - **Homebrew installs, Nix configures**: every CLI tool and GUI app is a Homebrew formula/cask declared in `configuration.nix` (via nix-homebrew), so an on-the-spot `brew upgrade <tool>` and `./update.sh` converge on the same state. Nix copies couldn't be upgraded individually and got shadowed by stray Homebrew copies. `home.nix` only manages config (zsh, Starship, git, symlinks) plus fonts.
-- **Ghostty and WezTerm, both kept**: rather than picking one, both stay maintained in parallel (`rose-pine-moon` theme, Hack Nerd Font, matching split keybindings) since both had real, independent customization worth preserving.
+- **Ghostty and WezTerm, both kept**: rather than picking one, both stay installed with a matching look (`rose-pine-moon` theme, Hack Nerd Font). Ghostty carries the keybindings and Quick Terminal; WezTerm stays a minimal alternative.
 - **Native home-manager zsh plugins over Antidote**: `programs.zsh.autosuggestion`/`syntaxHighlighting` replace the Antidote plugin manager entirely — fewer moving parts, same behavior.
-- **Starship over Powerlevel10k**: P10k is on life support; Starship is actively maintained and cross-shell
+- **Starship over Powerlevel10k**: P10k is on life support; Starship is actively maintained and cross-shell.
 - **asdf over pyenv/nvm/rbenv, and over Nix for runtimes**: one tool replaces all of them; single `.tool-versions` file per project. Kept outside Nix's management deliberately — asdf's per-project override (walking up the directory tree) is a workflow Nix doesn't replicate without a heavier devshell/direnv setup.
-- **Zsh kept as login shell**: POSIX-compatible (unlike Fish) and already the macOS default
+- **Zsh kept as login shell**: POSIX-compatible (unlike Fish) and already the macOS default.
 - **Claude Code via the native installer, not the Homebrew cask**: it auto-updates in the background (channel set by `autoUpdatesChannel` in `home/.claude/settings.json`) and `claude update` works on the spot. The `claude` cask is only the desktop app.
-- **Docker for all local databases**: `configuration.nix` intentionally omits `postgresql` / `redis` so they don't conflict with container-based local environments
+- **Docker for all local databases**: `configuration.nix` intentionally omits `postgresql` / `redis` so they don't conflict with container-based local environments.
 
 <p align="right"><a href="#table-of-contents">↑ Back to top</a></p>
