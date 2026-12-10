@@ -369,11 +369,19 @@ git bisect reset                         # done; return to HEAD
 
 ### The aliases in this repo's `.zshrc`
 
+Declared in `home.nix`'s `programs.zsh.shellAliases`:
+
 ```bash
 g       # git
 gs      # git status
 gd      # git diff
+gds     # git diff --staged
 gl      # git log --oneline --graph --decorate -20
+gla     # git log
+add     # git add .
+push    # git push
+pull    # git pull
+m       # git switch main
 lg      # lazygit (full TUI)
 ```
 
@@ -381,9 +389,9 @@ lg      # lazygit (full TUI)
 
 ## Code Smell Review
 
-A shared `smell` skill (Clean Code + Gang of Four + Python-specific catalog) is symlinked into `~/.claude/skills` and `~/.agents/skills` (read by Claude Code, Codex, Cursor, OpenCode, and Pi) from a single canonical source — see [inventory.md — Shared agent skills](../inventory.md#shared-agent-skills) for how the symlinks are wired.
+A shared `smell` skill (Clean Code + Gang of Four + Python-specific catalog) is symlinked into `~/.agents/skills`, `~/.claude/skills`, and `~/.gemini/config/skills` (read by Claude Code, Codex, Cursor, OpenCode, Pi, and Antigravity CLI) from a single canonical source — see [inventory.md — Shared agent skills](../inventory.md#shared-agent-skills) for how the symlinks are wired.
 
-Ask any of the three agents to run a smell review (it triggers on phrases like "check for code smells" or "review this before I merge"), optionally naming a base branch:
+Ask any of these agents to run a smell review (it triggers on phrases like "check for code smells" or "review this before I merge"), optionally naming a base branch:
 
 ```
 review this diff for code smells against develop
@@ -397,7 +405,7 @@ Canonical source: `home/skills/smell/SKILL.md` in this repo. Edit it there — t
 
 ## Commit Message Conventions
 
-A shared `commit-message` skill is symlinked into `~/.claude/skills` and `~/.agents/skills` (read by Claude Code, Codex, Cursor, OpenCode, and Pi) from a single canonical source — see [inventory.md — Shared agent skills](../inventory.md#shared-agent-skills) for how the symlinks are wired.
+A shared `commit-message` skill is symlinked into `~/.agents/skills`, `~/.claude/skills`, and `~/.gemini/config/skills` (read by Claude Code, Codex, Cursor, OpenCode, Pi, and Antigravity CLI) from a single canonical source — see [inventory.md — Shared agent skills](../inventory.md#shared-agent-skills) for how the symlinks are wired.
 
 It formats commit subjects as Conventional Commits with a lowercase scope (`type(scope): summary`), prefixing the Jira ticket ID when the current branch name contains one (e.g. `ABC-123 feat(billing): ...`).
 
@@ -407,7 +415,7 @@ Canonical source: `home/skills/commit-message/SKILL.md` in this repo. Edit it th
 
 ## Pull Request Description Conventions
 
-A shared `pr-description` skill is symlinked into `~/.claude/skills` and `~/.agents/skills` (read by Claude Code, Codex, Cursor, OpenCode, and Pi) from a single canonical source — see [inventory.md — Shared agent skills](../inventory.md#shared-agent-skills) for how the symlinks are wired.
+A shared `pr-description` skill is symlinked into `~/.agents/skills`, `~/.claude/skills`, and `~/.gemini/config/skills` (read by Claude Code, Codex, Cursor, OpenCode, Pi, and Antigravity CLI) from a single canonical source — see [inventory.md — Shared agent skills](../inventory.md#shared-agent-skills) for how the symlinks are wired.
 
 It formats PR titles the same way as commit subjects, and bodies as `# Summary` / `# Changes` / `# Why` / `# Test plan` sections wrapped in a fenced markdown code block.
 
@@ -740,7 +748,7 @@ git merge --abort
 git rebase --abort
 ```
 
-**Tip:** install `git-delta` (already in this setup's Brewfile) for better diff rendering during conflict resolution. Or use `lazygit` for a visual conflict editor.
+**Tip:** install `git-delta` (already in this setup's `configuration.nix`) for better diff rendering during conflict resolution. Or use `lazygit` for a visual conflict editor.
 
 ### "Permission denied (publickey)" when pushing to GitHub
 

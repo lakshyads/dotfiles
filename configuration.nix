@@ -27,7 +27,6 @@
     trackpad.Clicking = true;              # tap to click
   };
 
-
   nix-homebrew = {
     enable = true;
     inherit user;
@@ -125,8 +124,8 @@
       "bitwarden"       # password manager; Firefox Touch ID manifest seeded by home.nix
       "kunchenguid/tap/baby-menu"  # agent-editable menu bar (https://github.com/kunchenguid/baby-menu)
       "whimsical"
+      "granola"         # AI meeting notes
       # API testing
-      "granola"
       "postman"
     ];
   };

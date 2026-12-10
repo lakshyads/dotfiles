@@ -3,7 +3,7 @@
 #
 # Usage:
 #   ./bootstrap.sh           # interactive (prompts for git identity)
-#   ./bootstrap.sh --full    # non-interactive (reports git identity, doesn't prompt)
+#   ./bootstrap.sh --full    # non-interactive (reports username and git identity, doesn't prompt)
 #
 # What it does, in order:
 #   1. Installs Xcode Command Line Tools, if missing.
@@ -12,8 +12,8 @@
 #      through that path).
 #   4. Checks the `user` variable in flake.nix against your actual macOS
 #      username, and offers to fix it for you if they differ.
-#   5. Runs the first `darwin-rebuild switch` — this installs every package
-#      (Homebrew via nix-homebrew, CLI tools via home.nix) and wires up all
+#   5. Runs the first `darwin-rebuild switch` — this installs every CLI tool
+#      and GUI app through Homebrew (via nix-homebrew) and wires up all
 #      dotfile symlinks. Everything past this point is stuff Nix genuinely
 #      can't express:
 #   6. Registers asdf plugins and installs runtimes from .tool-versions
@@ -86,7 +86,8 @@ ACTUAL_USER="$(whoami)"
 DECLARED_USER="$(grep -o 'user = "[^"]*"' "$DOTFILES_DIR/flake.nix" | head -1 | sed 's/user = "\(.*\)"/\1/')"
 if [[ "$ACTUAL_USER" != "$DECLARED_USER" ]]; then
   warn "flake.nix declares user \"$DECLARED_USER\" but this Mac's user is \"$ACTUAL_USER\"."
-  read -rp "  Update flake.nix to use \"$ACTUAL_USER\"? [y/N] " REPLY
+  REPLY=n
+  $FULL || read -rp "  Update flake.nix to use \"$ACTUAL_USER\"? [y/N] " REPLY
   if [[ "$REPLY" =~ ^[Yy]$ ]]; then
     sed -i '' "s/user = \"$DECLARED_USER\"/user = \"$ACTUAL_USER\"/" "$DOTFILES_DIR/flake.nix"
     done_ "Updated flake.nix"
@@ -99,8 +100,11 @@ fi
 
 # ── 5. First switch ──────────────────────────────────────────────────────────
 section "darwin-rebuild switch"
+# Run the same nix-darwin release branch flake.nix pins, so bumping the
+# channel there is the only edit a release upgrade needs.
+DARWIN_REF="$(grep -o 'github:nix-darwin/nix-darwin/[^"]*' "$DOTFILES_DIR/flake.nix" | head -1)"
 info "Running first darwin-rebuild switch (this will prompt for your password)..."
-sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch --flake "$DOTFILES_DIR#${HOST_LABEL}"
+sudo nix run "${DARWIN_REF:-github:nix-darwin/nix-darwin}#darwin-rebuild" -- switch --flake "$DOTFILES_DIR#${HOST_LABEL}"
 done_ "nix-darwin bootstrapped — packages installed, dotfiles symlinked."
 
 # This shell predates the switch, so pick up what it just installed.
@@ -149,7 +153,7 @@ else
   done_ "Claude Code already installed (claude)"
 fi
 
-# ── 7. Cursor CLI ─────────────────────────────────────────────────────────────
+# ── 7b. Cursor CLI ────────────────────────────────────────────────────────────
 # Not Nix/Homebrew-managed — Cursor ships its own self-updating installer,
 # same trust model already accepted for the Nix installer above.
 section "Cursor CLI"

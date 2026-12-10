@@ -5,8 +5,8 @@
 # `nix flake check --no-build` (run as part of this script) — that's the
 # primary contract now, not this file. What's left here is what Nix can't
 # express: is everything actually wired up on THIS machine right now, GUI
-# app presence/signed-in state, and the handful of things bootstrap.sh still
-# manages directly (git identity, asdf runtimes).
+# app presence, and the handful of things bootstrap.sh and the helper scripts
+# still manage directly (git identity, asdf runtimes, npm globals, agent skills).
 #
 # Exit code 0 if all critical checks pass; 1 if any fail (with summary).
 #

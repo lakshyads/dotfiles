@@ -27,11 +27,14 @@ run() {
   # run <label> <cmd> [args…]
   local label="$1"; shift
   info "$label …"
-  if "$@"; then
+  local rc=0
+  "$@" || rc=$?
+  if (( rc == 0 )); then
     done_ "$label"
   else
-    warn "$label failed (exit $?)"
+    warn "$label failed (exit $rc)"
   fi
+  return "$rc"
 }
 
 # ── Nix flake inputs ──────────────────────────────────────────────────────────
@@ -40,8 +43,8 @@ run() {
 # NOT apply anything by itself — run ./rebuild.sh afterward.
 section "Nix flake inputs"
 if command -v nix >/dev/null 2>&1; then
-  run "Update flake.lock" nix flake update --flake "$DOTFILES_DIR"
-  warn "flake.lock updated — run ./rebuild.sh to apply, then commit the lock file change."
+  run "Update flake.lock" nix flake update --flake "$DOTFILES_DIR" \
+    && warn "flake.lock updated — run ./rebuild.sh to apply, then commit the lock file change."
 else
   warn "nix not found — skipping (run ./bootstrap.sh first)"
 fi

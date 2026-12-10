@@ -29,7 +29,7 @@
             home-manager.useUserPackages = true;
             home-manager.extraSpecialArgs = { inherit user; };
             # Renames any pre-existing plain file/symlink at a path home-manager
-            # wants to manage (e.g. setup.sh's old ~/.zshrc symlink) instead of
+            # wants to manage (e.g. a pre-existing ~/.zshrc) instead of
             # erroring out on first switch.
             home-manager.backupFileExtension = "hm-backup";
             home-manager.users.${user} = import ./home.nix;

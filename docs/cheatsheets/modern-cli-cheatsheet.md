@@ -232,7 +232,7 @@ EOF
 
 ## Listing Files (eza)
 
-The setup aliases `ls`, `ll`, `lt`, and `tree` to eza. Raw usage:
+The setup aliases `ls`, `ll`, `lt` (and their variants below) to eza. Raw usage:
 
 ```bash
 # Basic listing
@@ -277,12 +277,18 @@ eza -l --git-ignore
 
 ### The aliases in `.zshrc`
 
+Declared in `home.nix`'s `programs.zsh.shellAliases`:
+
 ```bash
-ls    # eza --icons --group-directories-first
-ll    # eza -lah --git --icons
-lt    # eza --tree --level=2 --icons
-tree  # eza --tree --icons
+ls       # eza --icons --group-directories-first
+ll       # eza -lah --git --icons
+lt       # eza --tree --icons            (full depth)
+lt2      # lt --level=2                  (lt3 … lt6 for deeper levels)
+lsa      # ls -a
+lla      # ll -a
 ```
+
+`tree` is the real `tree` command, not an alias.
 
 ---
 

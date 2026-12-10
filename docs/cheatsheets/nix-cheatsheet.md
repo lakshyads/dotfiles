@@ -34,11 +34,11 @@ Three files, three jobs:
 
 | File | Owns |
 |---|---|
-| `flake.nix` | Inputs (nixpkgs 26.05, nix-darwin, nix-homebrew, home-manager) and the `darwinConfigurations."mac"` output |
+| `flake.nix` | Inputs (nixpkgs, nix-darwin, nix-homebrew, home-manager, each on a release branch named in the file) and the `darwinConfigurations."mac"` output |
 | `configuration.nix` | macOS system defaults (`system.defaults`), and Homebrew — every CLI tool (`homebrew.brews`, including asdf + its build deps) and GUI app (`homebrew.casks`) |
 | `home.nix` | User-level config only: zsh (`programs.zsh`, including shell init for zoxide/fzf/starship/atuin), Starship prompt (`xdg.configFile."starship.toml"`), git config (`programs.git`, `package = null`), every dotfile symlink, plus fonts and `zsh-completions` (the only `home.packages` entries) |
 
-`bootstrap.sh` is the one-time entry point for a fresh Mac (installs Nix, does the first switch, then registers asdf runtimes and prompts for git identity). `rebuild.sh` is what you reach for day-to-day after editing config.
+`bootstrap.sh` is the one-time entry point for a fresh Mac (installs Nix, does the first switch, then installs asdf runtimes, npm globals, agent skills, and the self-updating agent CLIs, and prompts for git identity). `rebuild.sh` is what you reach for day-to-day after editing config.
 
 ---
 
@@ -56,7 +56,7 @@ Under the hood this runs:
 sudo /run/current-system/sw/bin/darwin-rebuild switch --flake .#mac
 ```
 
-**Why the full path with `sudo`?** `sudo` resets `PATH` and won't find `darwin-rebuild` on it even though your regular shell can. This is also why `bootstrap.sh`'s first-ever switch uses `sudo nix run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake .#mac` instead — `darwin-rebuild` doesn't exist as an installed command yet on a brand new machine.
+**Why the full path with `sudo`?** `sudo` resets `PATH` and won't find `darwin-rebuild` on it even though your regular shell can. `bootstrap.sh`'s first-ever switch can't use that path either — `darwin-rebuild` doesn't exist as an installed command yet on a brand new machine — so it runs `sudo nix run github:nix-darwin/nix-darwin/<branch>#darwin-rebuild -- switch --flake .#mac`, reading `<branch>` from `flake.nix`'s nix-darwin input.
 
 ---
 
@@ -84,17 +84,19 @@ nix build .#darwinConfigurations.mac.system --dry-run
 This is the actual point of the whole migration: every `darwin-rebuild switch` creates a new, numbered **generation**. Switching is atomic — if a new generation is bad, you go back to the last good one instantly, no manual undo required:
 
 ```bash
-# Roll back to the previous generation
-sudo darwin-rebuild --rollback
+# Roll back to the previous generation (full path: see the sudo note above)
+sudo /run/current-system/sw/bin/darwin-rebuild --rollback
 
 # List all generations
 darwin-rebuild --list-generations
 
-# Roll back to a specific generation number
-sudo darwin-rebuild switch --flake .#mac --rollback  # (or re-switch an older flake.lock commit)
+# Go to a specific generation number
+sudo /run/current-system/sw/bin/darwin-rebuild --switch-generation <number>
 ```
 
-Compare this to the old `setup.sh` + `Brewfile` model: there was no equivalent of "undo the last package change" — you'd have to manually `brew uninstall` and hope you remembered everything that changed.
+Or check out an older commit of this repo (including its `flake.lock`) and run `./rebuild.sh`.
+
+Compare this to the pre-Nix setup script + `Brewfile` model: there was no equivalent of "undo the last package change" — you'd have to manually `brew uninstall` and hope you remembered everything that changed.
 
 ---
 
@@ -105,6 +107,10 @@ Compare this to the old `setup.sh` + `Brewfile` model: there was no equivalent o
 **GUI app:** add it to `configuration.nix`'s `homebrew.casks`.
 
 **Global npm CLI:** add a line to `home/npm-globals.txt` (installed by `./npm-globals.sh`).
+
+**Third-party agent skill:** add a line to `home/agent-skills.txt` (installed by `./agent-skills.sh`).
+
+The full checklist for each kind (inventory row, `verify.sh` entry) is in this repo's `AGENTS.md`.
 
 Then:
 

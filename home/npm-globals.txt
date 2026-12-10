@@ -8,7 +8,7 @@
 
 @earendil-works/pi-coding-agent   # binary: pi — https://pi.dev
 
-# Agent-facing CLIs (Claude Code SessionStart hooks in home/.claude/settings.json call the *-axi ones)
+# Agent-facing CLIs (Claude Code SessionStart hooks in home/.claude/settings.json call some of the *-axi ones)
 gh-axi
 lavish-axi
 tasks-axi
