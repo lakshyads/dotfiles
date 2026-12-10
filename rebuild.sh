@@ -8,13 +8,13 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HOST_LABEL="mac" #mac
+HOST_LABEL="mac"  # darwinConfigurations."mac" in flake.nix
 
 if [[ "${1:-}" == "--dry-run" ]]; then
   nix build "$DOTFILES_DIR#darwinConfigurations.${HOST_LABEL}.system" --dry-run
 else
   # sudo resets PATH and won't find darwin-rebuild on it, so use the full
-  # path — same reason bootstrap.sh's first switch needs it.
+  # path nix-darwin installs it at.
   sudo /run/current-system/sw/bin/darwin-rebuild switch --flake "$DOTFILES_DIR#${HOST_LABEL}"
   # Installs anything newly added to home/npm-globals.txt; never upgrades unpinned ones.
   "$DOTFILES_DIR/npm-globals.sh" sync || echo "npm globals sync had failures — re-run: ./npm-globals.sh" >&2
