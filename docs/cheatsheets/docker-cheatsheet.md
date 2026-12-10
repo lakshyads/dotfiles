@@ -10,7 +10,7 @@ related:
 
 A reference for Docker Desktop on macOS. Covers daily container/image commands, Compose workflows, and the troubleshooting you'll actually need.
 
-Installed via Homebrew Cask (`docker-desktop`) — see [`docs/inventory.md`](inventory.md). First launch requires a one-time manual step; see [`README.md` — Launch Docker Desktop Once](../README.md#4-launch-docker-desktop-once).
+Installed via Homebrew Cask (`docker-desktop`) — see [`docs/inventory.md`](../inventory.md). First launch requires a one-time manual step; see [`README.md` — Launch Docker Desktop Once](../../README.md#4-launch-docker-desktop-once).
 
 Official docs: <https://docs.docker.com>
 
@@ -360,7 +360,7 @@ docker run -p 5433:5432 postgres:17
 
 ### Postgres/Redis conflicts with Homebrew-installed services
 
-This setup intentionally omits `postgresql`/`redis` formulae from the `Brewfile` in favor of running them in Docker — see [`README.md` — Design Decisions](../README.md#design-decisions-short-version). If you also brew-installed a local Postgres/Redis at some point, stop it before starting the containerized version to avoid a port clash:
+This setup intentionally omits `postgresql`/`redis` formulae from `configuration.nix` in favor of running them in Docker — see [`README.md` — Design Decisions](../../README.md#design-decisions-short-version). If you also brew-installed a local Postgres/Redis at some point, stop it before starting the containerized version to avoid a port clash:
 
 ```bash
 brew services stop postgresql@17

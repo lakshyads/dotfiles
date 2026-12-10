@@ -174,6 +174,8 @@ brew install --cask discord
 
 A **Brewfile** turns your Homebrew setup into a single file you can commit, share, and reproduce. It's the backbone of any reproducible macOS dev environment.
 
+**In this repo** you don't edit a Brewfile: nix-darwin generates one from `configuration.nix`'s `homebrew` block and runs `brew bundle` on every `./rebuild.sh`. The root `Brewfile` is a retired, empty stub — never point `brew bundle cleanup` at it. The commands below are general Homebrew reference.
+
 ### Creating a Brewfile
 
 ```bash
@@ -296,17 +298,19 @@ npm install          # or pip install -r requirements.txt, etc.
 
 ### Scenario 2: Resetting a Messy Mac
 
-**Option A, reconcile with a known-good Brewfile** (recommended; non-destructive to your tracked setup):
+**Option A, reconcile with `configuration.nix`** (recommended; non-destructive to your tracked setup):
 
 ```bash
 # Save current state as a reference
 brew bundle dump --describe --force --file=~/Brewfile.backup
 
-# Remove anything not declared in your canonical Brewfile
-brew bundle cleanup --force --file=~/dotfiles/Brewfile
+# Compare what's installed against what configuration.nix declares
+brew leaves                 # formulae you installed directly
+brew list --cask
 
-# Ensure everything declared is installed and up to date
-brew bundle --file=~/dotfiles/Brewfile
+# brew uninstall anything undeclared you don't want, then reinstall
+# anything declared that's missing
+./rebuild.sh
 
 # Reclaim disk space from old versions
 brew cleanup
@@ -318,7 +322,7 @@ brew cleanup
 brew bundle dump --describe --force --file=~/Brewfile.backup
 brew uninstall --force $(brew list --formula)
 brew uninstall --cask --force $(brew list --cask)
-brew bundle --file=~/dotfiles/Brewfile
+./rebuild.sh                # reinstalls everything configuration.nix declares
 ```
 
 ### Scenario 3: CI/CD Environment Setup
@@ -440,12 +444,6 @@ asdf reshim <plugin>
 # 4. Restart your shell
 exec zsh
 ```
-
-### Selective installer, unconditional Brewfile
-
-If your setup script offers per-app prompts (skip this one, install that one) but also ships a `Brewfile`, know that the two aren't reconciled. A `Brewfile` has no "skipped" state — every `brew`/`cask` line installs unconditionally. Running `brew bundle` later will install anything you deliberately skipped during the interactive run.
-
-Treat the `Brewfile` as the definitive "what should end up installed" list, not the interactive script, since `brew bundle cleanup` also uses it as ground truth. If you skip something at setup time, expect it to reappear the next time `brew bundle` runs.
 
 ### Brewfile `cleanup` removes something you want
 

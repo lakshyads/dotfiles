@@ -36,7 +36,7 @@ Official docs: <https://cursor.com/docs/cli>
 
 ## Installation & First Run
 
-You installed Cursor CLI from within the Cursor editor (it offers a one-click install). To install manually:
+`bootstrap.sh` installs the Cursor CLI into `~/.local/bin` with Cursor's own installer, and `./update.sh` runs `agent update`. To install manually:
 
 ```bash
 curl https://cursor.com/install -fsSL | bash

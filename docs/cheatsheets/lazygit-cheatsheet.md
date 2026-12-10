@@ -391,7 +391,7 @@ gui:
 git:
   paging:
     colorArg: always
-    pager: delta --dark --paging=never   # git-delta integration (already in Brewfile)
+    pager: delta --dark --paging=never   # git-delta integration (already in configuration.nix)
   autoFetch: true
   commit:
     signOff: false
@@ -407,7 +407,7 @@ keybinding:
 
 ### Delta integration (already set up in this repo)
 
-Since `git-delta` is in the Brewfile, you can wire it in to get syntax-highlighted diffs inside lazygit:
+Since `git-delta` is in `configuration.nix`, you can wire it in to get syntax-highlighted diffs inside lazygit:
 
 ```yaml
 git:

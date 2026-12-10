@@ -11,7 +11,7 @@ Before answering any question about this Mac dev setup, shell tools, CLI tools, 
 | What is installed / how | `docs/inventory.md` |
 | How-to / CLI reference | `docs/cheatsheets/` (see index below) |
 | Bootstrap / wiring | `flake.nix`, `configuration.nix`, `home.nix`, `bootstrap.sh`, `rebuild.sh`, `verify.sh` |
-| Live config / "what is set?" | `home/.config/{wezterm,ghostty,nvim,herdr,linearmouse}/`, `home/.baby-menu/`, `home.nix`'s `programs.zsh` block and `starship.toml` |
+| Live config / "what is set?" | `home/.config/{wezterm,ghostty,nvim,herdr,linearmouse}/`, `home/.claude/`, `home/.baby-menu/`, `home/AGENTS.md`, `home/skills/`, `home.nix`'s `programs.zsh` block and `starship.toml` |
 | Setup walkthrough / daily commands | `README.md` |
 
 ### docs/ index
@@ -29,7 +29,9 @@ See [`README.md` — Cheat Sheets & References](README.md#cheat-sheets--referenc
 | Git TUI | `docs/cheatsheets/lazygit-cheatsheet.md` |
 | Modern CLI tools | `docs/cheatsheets/modern-cli-cheatsheet.md` |
 | Claude Code CLI | `docs/cheatsheets/claude-code-cheatsheet.md` |
-| Cursor IDE | `docs/cheatsheets/cursor-cli-cheatsheet.md` |
+| Cursor CLI (`agent`) | `docs/cheatsheets/cursor-cli-cheatsheet.md` |
+| Pi coding agent | `docs/cheatsheets/pi-cheatsheet.md` |
+| herdr agent multiplexer | `docs/cheatsheets/herdr-cheatsheet.md` |
 | Docker | `docs/cheatsheets/docker-cheatsheet.md` |
 | Vim/Neovim keybindings | `docs/cheatsheets/vim-cheat-sheet.md` |
 
@@ -71,7 +73,7 @@ Never duplicate these. Every other place must link, not repeat.
 - If a table, code block, or list already exists in one doc, all other docs must link to it — never copy it.
 - `README.md` is orientation only: it describes categories and links out. It does not contain tool lists, keybinding tables, command blocks, or version numbers.
 - Version numbers appear only in `.tool-versions`. Docs name the language (e.g. "Node.js") but never the version.
-- Package lists appear only in `configuration.nix` (Homebrew) and `home/npm-globals.txt` (npm). Docs say "see `configuration.nix`" rather than listing packages.
+- Package lists appear only in `configuration.nix` (Homebrew), `home/npm-globals.txt` (npm), and `home/agent-skills.txt` (third-party skills). Docs say "see `configuration.nix`" rather than listing packages.
 - When adding content from the web: place it in the single most relevant `docs/cheatsheets/*-cheatsheet.md`. Do not add it to README as well.
 
 ---
@@ -126,7 +128,7 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 
 - [ ] Remove from `configuration.nix` / `home.nix` / `.tool-versions` / `home/npm-globals.txt` (npm: also `npm rm -g <name>`) / `home/agent-skills.txt` (also `npx skills remove -g <name>`)
 - [ ] Remove the corresponding row from `docs/inventory.md`
-- [ ] Remove from `verify.sh` (`check_command` loop, `APPS` array, or `check_contains`/`check_resolves_to_repo` calls as applicable)
+- [ ] Remove from `verify.sh` (`check_from` loop or call, `APPS` array, or `check_contains`/`check_resolves_to_repo` calls as applicable)
 - [ ] Run `./rebuild.sh` — note `homebrew.onActivation.cleanup = "none"` means removed Homebrew packages are left installed but undeclared, not force-uninstalled; `brew uninstall` manually if you want it gone from disk too
 
 ---
@@ -138,7 +140,7 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 - Keybinding tables (link to `docs/cheatsheets/ghostty-cheatsheet.md` or `docs/cheatsheets/modern-cli-cheatsheet.md`)
 - Command examples that are already in a cheatsheet (link to the cheatsheet)
 - Version numbers (link to `.tool-versions`)
-- Package lists (link to `configuration.nix` / `home/npm-globals.txt`)
+- Package lists (link to `configuration.nix` / `home/npm-globals.txt` / `home/agent-skills.txt`)
 
 When editing README, ask: "does this content already exist in a cheatsheet or inventory?" If yes, replace with a link.
 
