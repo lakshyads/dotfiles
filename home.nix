@@ -86,8 +86,8 @@ in
       ccc = "claude --dangerously-skip-permissions";
       co = "codex";
       coo = "codex --sandbox danger-full-access --ask-for-approval never";
-      aa = "cursor-agent"; 
-      aaa = "cursor-agent -f --trust"; 
+      aa = "cursor-agent";
+      aaa = "cursor-agent -f --trust";
       agg = "agy --dangerously-skip-permissions";
     };
 
@@ -207,7 +207,7 @@ in
         }
 
         # Ctrl+F accepts the current autosuggestion (ghost text from history).
-       bindkey '^f' autosuggest-accept
+        bindkey '^f' autosuggest-accept
 
         # fzf preview integration. Uses bat for file contents, eza for directory trees.
         export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :500 {}'"
@@ -262,12 +262,10 @@ in
   };
 
   # programs.git writes its generated config to the XDG path
-  # ~/.config/git/config (confirmed for the home-manager rev pinned in
-  # flake.lock, release-26.05) — it never touches ~/.gitconfig. That means
+  # ~/.config/git/config — it never touches ~/.gitconfig. That means
   # bootstrap.sh's interactive identity prompt (git config --global
   # user.name/user.email, written directly to ~/.gitconfig) keeps working
-  # untouched, while delta/merge/pager config lives here declaratively
-  # instead of in a separate configs/gitconfig file.
+  # untouched, while delta/merge/pager config lives here declaratively.
   programs.git = {
     enable = true;
     package = null;  # git itself comes from Homebrew; this only writes ~/.config/git/config
@@ -292,7 +290,8 @@ in
   home.file.".config/wezterm".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/wezterm";
   home.file.".config/ghostty".source =
-    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/ghostty"; home.file.".config/nvim".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/ghostty";
+  home.file.".config/nvim".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/nvim";
   home.file.".config/herdr".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/herdr";
