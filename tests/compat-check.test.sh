@@ -45,7 +45,6 @@ fixture() {
   STUBS="$F/stubs"; TRIP="$F/tripwires"
   mkdir -p "$ROOT/usr/bin" "$FHOME" "$STUBS" "$TRIP"
   CPATH="$ROOT/usr/bin"
-  EXTRA_ENV=()
   local c
   for c in pacman pacman-conf yay paru makepkg mise asdf brew npm npx node git nix \
            darwin-rebuild omarchy omarchy-update omarchy-pkg-add sudo curl wget systemctl; do
@@ -164,7 +163,7 @@ run_check() {
   local before after
   before="$(snapshot)"
   env -i HOME="$FHOME" PATH="$STUBS:$TRIP:/usr/bin:/bin" LC_ALL=C \
-    COMPAT_ROOT="$ROOT" COMPAT_PATH="$CPATH" ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} \
+    COMPAT_ROOT="$ROOT" COMPAT_PATH="$CPATH" \
     "${TEST_BASH:-bash}" "${SCRIPT_UNDER_TEST:-$SCRIPT}" --tsv >"$F/out.tsv" 2>"$F/err.txt"
   EXIT=$?
   after="$(snapshot)"

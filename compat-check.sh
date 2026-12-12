@@ -77,7 +77,9 @@ emit() {
 
 # Records print grouped by section, in this order, whatever order they were found in.
 render() {
-  local section
+  local section width
+  # Fits most keys; the few longer ones (deep link paths) just push their detail right.
+  width="$(awk -F'\t' 'length($2) > w { w = length($2) } END { print (w > 36 ? 36 : w) }' <<<"$RECORDS")"
   for section in Platform Omarchy Software Executables Runtimes Links Summary; do
     if [[ "$FORMAT" == tsv ]]; then
       awk -F'\t' -v s="$section" '$1 == s' <<<"$RECORDS"
@@ -85,7 +87,7 @@ render() {
     fi
     awk -F'\t' -v s="$section" '$1 == s' <<<"$RECORDS" | grep -q . || continue
     printf '\n== %s\n' "$section"
-    awk -F'\t' -v s="$section" '$1 == s { printf "  %-11s %-34s %s\n", $3, $2, $4 }' <<<"$RECORDS"
+    awk -F'\t' -v s="$section" -v w="$width" '$1 == s { printf("  %-11s %-" w "s  %s\n", $3, $2, $4) }' <<<"$RECORDS"
   done
   if [[ "$FORMAT" == text ]]; then
     printf '\n== Totals\n  '
