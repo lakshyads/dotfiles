@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { execFile, spawn } from "node:child_process";
 import type { BabyMenuServerContext } from "@babymenu/contracts";
 
-type QuotaWindowId = "five_hour" | "seven_day" | "seven_day_sonnet" | "seven_day_opus" | "extra_usage";
+type QuotaWindowId = "five_hour" | "seven_day" | "seven_day_sonnet" | "seven_day_opus" | "model_weekly" | "extra_usage";
 
 type QuotaWindow = {
   id: QuotaWindowId;
@@ -42,6 +42,7 @@ const WINDOW_LABEL: Record<QuotaWindowId, string> = {
   seven_day: "weekly",
   seven_day_sonnet: "weekly · sonnet",
   seven_day_opus: "weekly · opus",
+  model_weekly: "weekly · model",
   extra_usage: "extra usage",
 };
 
@@ -57,7 +58,7 @@ function formatResetText(resetAtIso: unknown): string | undefined {
   return `resets in ${Math.round(hours / 24)}d`;
 }
 
-type OAuthCredential = { token: string; expiresAt?: number; source: "keychain" | "file" };
+type OAuthCredential = { token: string; expiresAt?: number; subscriptionType?: string; source: "keychain" | "file" };
 
 type CredentialFileShape = {
   claudeAiOauth?: {
@@ -79,7 +80,7 @@ function parseCredentialBlob(raw: string): OAuthCredential | undefined {
   const oauth = parsed.claudeAiOauth;
   const token = oauth?.accessToken ?? parsed.accessToken ?? parsed.access_token;
   if (!token) return undefined;
-  return { token, expiresAt: oauth?.expiresAt, source: "file" };
+  return { token, expiresAt: oauth?.expiresAt, subscriptionType: oauth?.subscriptionType, source: "file" };
 }
 
 function readFileCredential(): OAuthCredential | undefined {
@@ -129,6 +130,7 @@ async function resolveCredentialCandidates(): Promise<OAuthCredential[]> {
 }
 
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
+const PROFILE_URL = "https://api.anthropic.com/api/oauth/profile";
 const CLAUDE_CLI_VERSION_FALLBACK = "2.1.333";
 
 let cachedCliVersion: string | undefined;
@@ -144,9 +146,9 @@ function claudeCliVersion(): Promise<string> {
   });
 }
 
-async function fetchOAuthUsage(token: string): Promise<{ status: number; body?: Record<string, unknown> }> {
+async function oauthGet(url: string, token: string): Promise<{ status: number; body?: Record<string, unknown> }> {
   const version = await claudeCliVersion();
-  const res = await fetch(`${USAGE_URL}?cedar_ember=1&skip_spend=1`, {
+  const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
       "anthropic-beta": "oauth-2025-04-20",
@@ -157,6 +159,40 @@ async function fetchOAuthUsage(token: string): Promise<{ status: number; body?: 
   if (!res.ok) return { status: res.status };
   const body = (await res.json()) as Record<string, unknown>;
   return { status: res.status, body };
+}
+
+// The plan stored with the credential is written at sign-in and goes stale after an upgrade,
+// so ask the profile endpoint for the current one.
+async function fetchPlan(token: string): Promise<string | undefined> {
+  try {
+    const { body } = await oauthGet(PROFILE_URL, token);
+    const org = body?.organization as Record<string, unknown> | undefined;
+    if (typeof org?.organization_type !== "string") return undefined;
+    const name = org.organization_type.replace(/^claude_/, "");
+    const multiplier = typeof org.rate_limit_tier === "string" ? org.rate_limit_tier.match(/_(\d+x)$/)?.[1] : undefined;
+    return multiplier ? `${name} ${multiplier}` : name;
+  } catch {
+    return undefined;
+  }
+}
+
+// Per-model weekly quotas (e.g. Fable) are only listed in `limits`, as `weekly_scoped` entries.
+function parseModelWindows(limits: unknown): QuotaWindow[] {
+  if (!Array.isArray(limits)) return [];
+  const windows: QuotaWindow[] = [];
+  for (const limit of limits) {
+    if (limit?.kind !== "weekly_scoped" || typeof limit.percent !== "number") continue;
+    const model = limit.scope?.model?.display_name;
+    if (typeof model !== "string") continue;
+    windows.push({
+      id: "model_weekly",
+      label: `weekly · ${model.toLowerCase()}`,
+      percentUsed: Math.min(100, Math.max(0, limit.percent)),
+      resetAt: typeof limit.resets_at === "string" ? limit.resets_at : undefined,
+      resetText: formatResetText(limit.resets_at),
+    });
+  }
+  return windows;
 }
 
 const RESET_CLEAR_IDS = [
@@ -249,6 +285,7 @@ function normalizeOAuthUsage(body: Record<string, unknown>): ClaudeQuotaSnapshot
       resetText: formatResetText(w.resets_at),
     });
   }
+  windows.push(...parseModelWindows(body.limits));
   const extra = body.extra_usage as Record<string, unknown> | null | undefined;
   if (extra) {
     // used_credits / monthly_limit are minor units (e.g. cents), scaled by decimal_places -
@@ -424,7 +461,10 @@ export const actions = {
     for (const candidate of candidates) {
       sourceTried.push(`oauth:${candidate.source}`);
       try {
-        const { status, body } = await fetchOAuthUsage(candidate.token);
+        const [{ status, body }, plan] = await Promise.all([
+          oauthGet(`${USAGE_URL}?cedar_ember=1&skip_spend=1`, candidate.token),
+          fetchPlan(candidate.token),
+        ]);
         if (status === 429) {
           const stale = readLastSnapshot(context);
           if (stale) return { ok: true, data: { ...stale, stale: true } };
@@ -433,6 +473,7 @@ export const actions = {
         if (status === 200 && body) {
           const snapshot = normalizeOAuthUsage(body);
           if (snapshot.windows.length > 0) {
+            snapshot.plan = plan ?? readLastSnapshot(context)?.plan ?? candidate.subscriptionType;
             persistSnapshot(context, snapshot);
             return { ok: true, data: snapshot };
           }
@@ -456,6 +497,7 @@ export const actions = {
     if (probe && "text" in probe) {
       const snapshot = normalizeCliProbe(probe.text);
       if (snapshot.windows.length > 0) {
+        snapshot.plan = readLastSnapshot(context)?.plan;
         persistSnapshot(context, snapshot);
         return { ok: true, data: snapshot };
       }
