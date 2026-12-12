@@ -1,5 +1,5 @@
 export type QuotaWindow = {
-  id: "five_hour" | "seven_day" | "seven_day_sonnet" | "seven_day_opus" | "extra_usage";
+  id: "five_hour" | "seven_day" | "seven_day_sonnet" | "seven_day_opus" | "model_weekly" | "extra_usage";
   label: string;
   percentUsed?: number;
   resetText?: string;
@@ -59,8 +59,4 @@ export function fetchQuota(): Promise<QuotaResult> {
       inFlight = undefined;
     });
   return inFlight;
-}
-
-export function findWindow(snapshot: ClaudeQuotaSnapshot, id: QuotaWindow["id"]): QuotaWindow | undefined {
-  return snapshot.windows.find((w) => w.id === id);
 }

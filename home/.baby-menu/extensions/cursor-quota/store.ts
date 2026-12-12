@@ -55,16 +55,6 @@ export function fetchQuota(): Promise<QuotaResult> {
   return inFlight;
 }
 
-export function toneForRemaining(percentRemaining: number): "live" | "warn" | "danger" {
-  if (percentRemaining <= 10) return "danger";
-  if (percentRemaining <= 30) return "warn";
-  return "live";
-}
-
-export function formatUsd(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
-
 export function formatResetAt(resetAt?: string): string | undefined {
   if (!resetAt) return undefined;
   const ms = Date.parse(resetAt);
