@@ -441,6 +441,7 @@ reload
 
 Full command references for the tools that get the most daily use. These live in `docs/cheatsheets/` so you can open them in-repo rather than fishing through web docs (this folder doubles as an Obsidian vault — see `home.nix`'s `Documents/workspace/my-matrix/a-utils/cheatsheets` symlink):
 
+- **[Compatibility check](docs/compat-check.md)**: read-only report of how a macOS or Omarchy machine fits this repo, before anything is applied; Omarchy support itself is not built yet
 - **[Software inventory](docs/inventory.md)**: full list of GUI apps, CLI tools, and language runtimes — update this whenever `configuration.nix`, `home.nix`, or `.tool-versions` changes
 - **[Nix cheat sheet](docs/cheatsheets/nix-cheatsheet.md)**: `darwin-rebuild` workflow, rollback, generations, garbage collection, the `homebrew.onActivation.cleanup` gotcha
 - **[Homebrew cheat sheet](docs/cheatsheets/homebrew-cheatsheet.md)**: install, daily commands, nix-homebrew notes, FAQ, common pitfalls
@@ -474,6 +475,7 @@ dotfiles/
 ├── verify.sh                  # end-to-end smoke test (run after bootstrap.sh)
 ├── npm-globals.sh             # install/upgrade/check global npm CLIs from home/npm-globals.txt
 ├── agent-skills.sh            # install/update/check third-party agent skills from home/agent-skills.txt
+├── compat-check.sh            # read-only macOS/Omarchy compatibility report (docs/compat-check.md)
 ├── flake.nix                  # Nix flake entry point (inputs, darwinConfigurations, the `user` line)
 ├── flake.lock                 # pinned input versions
 ├── configuration.nix          # system defaults + Homebrew (every CLI tool and GUI app)
@@ -495,8 +497,11 @@ dotfiles/
 │       ├── nvim/              # lazy.nvim config: init.lua, lua/{vim_config,keys,plugin}.lua, lua/plugins/
 │       ├── herdr/config.toml
 │       └── linearmouse/linearmouse.json
+├── platforms/omarchy/packages.tsv  # Omarchy treatment of each Mac declaration (read by compat-check.sh)
+├── tests/compat-check.test.sh     # fixture tests for compat-check.sh
 └── docs/
     ├── inventory.md           # full list of installed apps, tools, and runtimes
+    ├── compat-check.md        # what compat-check.sh reports, and its limits
     └── cheatsheets/           # one skimmable reference per tool (also an Obsidian vault folder)
         └── README.md          # cheatsheet index
 ```

@@ -1,0 +1,84 @@
+# How each Mac declaration maps onto Omarchy. Read by ./compat-check.sh.
+#
+# The Mac lists stay the source of truth (configuration.nix's homebrew block,
+# home/npm-globals.txt, bootstrap.sh's native installers). This file only adds
+# the Omarchy treatment for each entry, so every declaration there needs exactly
+# one row here; tests/compat-check.test.sh fails when they drift apart.
+#
+# Columns (tab-separated):
+#   declaration  name as declared on the Mac; native:<cmd> for bootstrap.sh installs
+#   kind         brew | cask | native | npm
+#   command      executable to look for, or - when there is none to check
+#   omarchy      default      in Omarchy's default package set
+#                alternative  Omarchy ships something else for the same job
+#                add-pacman   installable from Omarchy's package repositories
+#                add-npm      installable from home/npm-globals.txt
+#                add-vendor   vendor Linux ARM64 release, no package record
+#                web-or-mac   no Linux install; use the web app or keep it on the Mac
+#   packages     Omarchy package names that satisfy it (| separates choices), or -
+#   note         short reason shown in the report
+asdf	brew	mise	alternative	mise-bin|mise	mise reads the same .tool-versions pins
+coreutils	brew	-	default	coreutils	system dependency
+openssl@3	brew	-	default	openssl	system dependency
+readline	brew	-	default	readline	system dependency
+xz	brew	-	default	xz	system dependency
+starship	brew	starship	default	starship	-
+zoxide	brew	zoxide	default	zoxide	-
+atuin	brew	atuin	add-pacman	atuin	-
+fzf	brew	fzf	default	fzf	-
+ripgrep	brew	rg	default	ripgrep	-
+fd	brew	fd	default	fd	-
+bat	brew	bat	default	bat	-
+eza	brew	eza	default	eza	-
+git-delta	brew	delta	add-pacman	git-delta	-
+dust	brew	dust	add-pacman	dust	-
+btop	brew	btop	default	btop	-
+tlrc	brew	tldr	alternative	tldr	same command, different client
+jq	brew	jq	default	jq	-
+tree	brew	tree	add-pacman	tree	-
+wget	brew	wget	add-pacman	wget	-
+git	brew	git	default	git	-
+gh	brew	gh	add-pacman	github-cli	-
+lazygit	brew	lazygit	default	lazygit	-
+neovim	brew	nvim	default	nvim|neovim	Omarchy defaults to LazyVim
+tree-sitter-cli	brew	tree-sitter	default	tree-sitter-cli	-
+opencode	brew	opencode	add-pacman	opencode	omarchy install ai cli opencode
+herdr	brew	herdr	default	herdr	-
+hashicorp/tap/terraform	brew	terraform	add-pacman	terraform	-
+stripe-cli	brew	stripe	add-vendor	-	Stripe Linux ARM64 tarball
+supabase/tap/supabase	brew	supabase	add-vendor	-	Supabase Linux ARM64 tarball
+docker-desktop	cask	docker	alternative	docker	Docker Engine, Compose and Buildx; no Desktop UI
+gcloud-cli	cask	gcloud	add-pacman	google-cloud-cli	-
+tailscale-app	cask	tailscale	add-pacman	tailscale	-
+ghostty	cask	ghostty	add-pacman	ghostty	-
+wezterm	cask	wezterm	add-pacman	wezterm	-
+visual-studio-code	cask	code	add-pacman	visual-studio-code-bin	-
+grok-build-app	cask	cursor	add-pacman	cursor-bin	ARM package keeps Cursor's old name
+claude	cask	-	add-pacman	claude-desktop	desktop app
+codex	cask	codex	add-pacman	openai-codex	omarchy install ai cli codex
+chatgpt	cask	-	add-pacman	openai-codex-desktop	desktop app
+antigravity-cli	cask	agy	add-pacman	antigravity-cli	omarchy install ai cli agy
+infinitary-labs/tap/infinitary@alpha	cask	-	add-vendor	-	Linux ARM64 AppImage, alpha channel
+google-chrome	cask	google-chrome-stable	default	google-chrome	-
+firefox	cask	firefox	add-pacman	firefox	-
+rectangle	cask	-	alternative	hyprland	Hyprland tiling
+appcleaner	cask	-	alternative	-	package removal keeps user data
+maccy	cask	-	alternative	-	Omarchy clipboard history
+linearmouse	cask	-	alternative	hyprland	Hyprland input rules
+opensuperwhisper	cask	-	alternative	superwhisper-bin	different dictation app
+obsidian	cask	obsidian	default	obsidian	-
+bitwarden	cask	bitwarden	add-pacman	bitwarden	-
+kunchenguid/tap/baby-menu	cask	-	alternative	-	Omarchy agents panel
+whimsical	cask	-	web-or-mac	-	use the web app
+granola	cask	-	web-or-mac	-	live capture stays on macOS
+postman	cask	postman	add-vendor	-	vendor Linux ARM64 download
+native:claude	native	claude	add-pacman	claude-code	omarchy install ai cli claude
+native:agent	native	cursor-agent	add-pacman	cursor-cli	omarchy install ai cli cursor-agent
+@earendil-works/pi-coding-agent	npm	pi	default	pi-coding-agent	Omarchy ships Pi; skip the npm copy
+gh-axi	npm	gh-axi	add-npm	-	-
+lavish-axi	npm	lavish-axi	add-npm	-	-
+tasks-axi	npm	tasks-axi	add-npm	-	-
+quota-axi	npm	quota-axi	add-npm	-	-
+chrome-devtools-axi	npm	chrome-devtools-axi	add-npm	-	-
+chrome-devtools-mcp	npm	chrome-devtools-mcp	add-npm	-	-
+acpx	npm	acpx	add-npm	-	-
