@@ -13,6 +13,7 @@ Before answering any question about this Mac dev setup, shell tools, CLI tools, 
 | Bootstrap / wiring | `flake.nix`, `configuration.nix`, `home.nix`, `bootstrap.sh`, `rebuild.sh`, `verify.sh` |
 | Live config / "what is set?" | `home/.config/{wezterm,ghostty,nvim,herdr,linearmouse}/`, `home/.claude/`, `home/.baby-menu/`, `home/AGENTS.md`, `home/skills/`, `home.nix`'s `programs.zsh` block and `starship.toml` |
 | Setup walkthrough / daily commands | `README.md` |
+| Omarchy / Linux compatibility | `docs/compat-check.md`, `platforms/omarchy/packages.tsv`, `compat-check.sh` |
 
 ### docs/ index
 
@@ -60,6 +61,7 @@ Never duplicate these. Every other place must link, not repeat.
 | Zsh plugins, aliases, keybinds, Starship prompt | `home.nix`'s `programs.zsh` block and `xdg.configFile."starship.toml"` | Antidote is retired — native home-manager zsh plugin toggles replace it. There is no more standalone plugin-list file. |
 | Dotfile symlink targets | `home.nix`'s `home.file` / `mkOutOfStoreSymlink` entries | Every path under `~` that should point back into this repo |
 | Language runtime versions | `.tool-versions` | Version numbers only — never written in docs. Runtimes stay asdf-managed by design (not Nix-managed) — see README's Design Decisions. |
+| Omarchy treatment of each Mac declaration | `platforms/omarchy/packages.tsv` | One row per Homebrew/native/npm declaration: whether Omarchy includes it, offers an alternative, or where it would come from. Adding or removing a declaration needs its row added or removed too (`tests/compat-check.test.sh` fails otherwise). |
 | Human-readable inventory | `docs/inventory.md` | What's installed, how, one row per item |
 | Detailed command references | `docs/cheatsheets/*-cheatsheet.md` | Full usage, flags, examples, gotchas |
 | Orientation + links | `README.md` | Overview only — links to cheatsheets, no duplicated content |
