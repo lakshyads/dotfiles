@@ -1,0 +1,7 @@
+# mise tools for the add-mise rows of packages.tsv, linked to
+# ~/.config/mise/conf.d/dotfiles.toml by rebuild.sh. "latest" because the Mac
+# installs these from Homebrew unpinned; omarchy update runs mise up.
+# Runtime versions stay in home/.tool-versions only.
+[tools]
+stripe = "latest"
+supabase = "latest"

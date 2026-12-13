@@ -1,6 +1,6 @@
 # Compatibility check (`./compat-check.sh`)
 
-A read-only report of how a machine fits these dotfiles, on **macOS** or **[Omarchy](https://omarchy.org)**. It is the first step towards running the same repository on an Omarchy install (for example a dual-boot Apple Silicon Mac): it shows what is already there, what Omarchy replaces, what could be added and what conflicts, before anything is changed.
+A read-only report of how a machine fits these dotfiles, on **macOS** or **[Omarchy](https://omarchy.org)**. It shows what is already there, what Omarchy replaces, what could be added and what conflicts, before anything is changed, and it is the gate the Omarchy setup runs first.
 
 ```bash
 ./compat-check.sh          # readable report, grouped by section
@@ -8,7 +8,7 @@ A read-only report of how a machine fits these dotfiles, on **macOS** or **[Omar
 tests/compat-check.test.sh # fixture tests (see below)
 ```
 
-The four Mac scripts (`bootstrap.sh`, `rebuild.sh`, `update.sh`, `verify.sh`) are unchanged and still Mac-only. This check does not install, migrate, update or configure anything.
+This check itself does not install, migrate, update or configure anything. On Linux, `bootstrap.sh`, `rebuild.sh`, `update.sh` and `verify.sh` hand over to their Omarchy versions in `platforms/omarchy/`, which run this check first and stop unless it exits 0; `verify.sh` there judges its `--tsv` records. How those commands install and update things is in the [Omarchy cheat sheet](cheatsheets/omarchy-cheatsheet.md).
 
 ---
 
@@ -18,14 +18,14 @@ The four Mac scripts (`bootstrap.sh`, `rebuild.sh`, `update.sh`, `verify.sh`) ar
 |---|---|
 | Platform | macOS version, or the Linux distribution; CPU family: Apple Silicon (also under Rosetta), Intel Mac, other ARM (Snapdragon, generic), x86_64; memory page size (Apple Silicon Linux uses 16 KiB pages) |
 | Omarchy | Edition (current, legacy or ambiguous), version, channel (stable, rc, edge, dev) and how old the local package index is |
-| Software | Every Mac declaration (Homebrew formulae and casks in `configuration.nix`, the native installers in `bootstrap.sh`, `home/npm-globals.txt`) and third-party skills (`home/agent-skills.txt`). On macOS: installed or missing. On Omarchy: installed, available in the local package index, an Omarchy alternative, missing, not applicable, or unknown |
+| Software | Every Mac declaration (Homebrew formulae and casks in `configuration.nix`, the native installers in `bootstrap.sh`, `home/npm-globals.txt`) and third-party skills (`home/agent-skills.txt`). On macOS: installed or missing. On Omarchy: installed, available in the local package index, an Omarchy alternative, missing, not applicable, or unknown, judged by the row's treatment (a pacman package, an agent, an AUR package, a mise tool, a recipe-built package or an npm global) |
 | Executables | For each command: which copy runs first on `PATH`, who owns it (Homebrew, a pacman package, npm, mise, asdf, `~/.local/bin`, Nix) and which other copies it hides |
 | Runtimes | The pins in `home/.tool-versions`: installed through asdf (Mac) or mise (Omarchy), and any mise config that declares a different version |
-| Links | Every link `home.nix` declares, plus Omarchy's shared `~/.agents/AGENTS.md`: linked into this checkout, missing, linked elsewhere, or an unmanaged file in the way. Mac-only links are marked as such on Linux |
+| Links | Every link `home.nix` declares, plus, on Linux, Omarchy's shared `~/.agents/AGENTS.md`, the mise tools file (`~/.config/mise/conf.d/dotfiles.toml`) and the post-update hook (`~/.config/omarchy/hooks/post-update.d/dotfiles`): linked into this checkout, missing, linked elsewhere, or an unmanaged file in the way. Mac-only links (Baby Menu, LinearMouse, WezTerm, the Obsidian vault) are marked as such on Linux |
 
 Statuses: `ok`, `installed`, `available`, `alternative`, `missing`, `n/a`, `info`, `warn`, `shadowed`, `conflict`, `ambiguous`, `legacy`, `unknown`, `unverified`.
 
-The Omarchy treatment of each Mac entry lives in [`platforms/omarchy/packages.tsv`](../platforms/omarchy/packages.tsv). The Mac declarations stay the source of truth; that file only says, per entry, whether Omarchy includes it, offers an alternative, or where it would come from. A declaration without a row (or a row without a declaration) is reported as `unknown`, and the tests fail on it.
+The Omarchy treatment of each Mac entry lives in [`platforms/omarchy/packages.tsv`](../platforms/omarchy/packages.tsv). The Mac declarations stay the source of truth; that file only says, per entry, whether Omarchy includes it, offers an alternative, or where it comes from (its header lists the treatments). A declaration without a row, a row without a declaration, or an unrecognized treatment is reported as `unknown`, and the tests fail on it.
 
 ## How the edition is decided
 
@@ -51,7 +51,7 @@ Executables are looked up on the `PATH` of the process that runs the check. A lo
 
 ## Simulated versus real
 
-The tests in `tests/compat-check.test.sh` build throwaway machines (a system root, a home folder and a `PATH`) in a temporary folder using Omarchy's real on-disk formats, and run the check against them. They cover fresh and existing installs, stable, rc and edge channels, legacy, ambiguous and unknown editions, Apple Silicon, Snapdragon, generic ARM and x86, Intel and Rosetta Macs, conflicts, shadowed commands and missing tools. Each run also proves the check is read-only: package managers, network clients and `sudo` are replaced by tripwires, and the fixture tree must be unchanged afterwards. `COMPAT_ROOT` and `COMPAT_PATH` are the seams the tests use; `TEST_BASH` runs the tests under another Bash, such as macOS's Bash 3.2.
+The tests in `tests/compat-check.test.sh` (with the builders in `tests/fixtures.sh`, shared with `tests/omarchy-setup.test.sh`) build throwaway machines (a system root, a home folder and a `PATH`) in a temporary folder using Omarchy's real on-disk formats, and run the check against them. They cover fresh and existing installs, stable, rc and edge channels, legacy, ambiguous and unknown editions, Apple Silicon, Snapdragon, generic ARM and x86, Intel and Rosetta Macs, conflicts, shadowed commands and missing tools. Each run also proves the check is read-only: package managers, network clients and `sudo` are replaced by tripwires, and the fixture tree must be unchanged afterwards. `COMPAT_ROOT` and `COMPAT_PATH` are the seams the tests use; `TEST_BASH` runs the tests under another Bash, such as macOS's Bash 3.2.
 
 Fixtures simulate a machine. These need a real Omarchy boot and are not proven by them:
 
@@ -61,4 +61,4 @@ Fixtures simulate a machine. These need a real Omarchy boot and are not proven b
 
 ## Not in scope yet
 
-Applying anything: installing packages, linking or merging config, switching shells, migrating runtimes from asdf to mise, or making `bootstrap.sh`, `rebuild.sh`, `update.sh` and `verify.sh` work on Omarchy. Those come later and would use this check to stop before changing an unsupported or ambiguous machine.
+The Omarchy setup installs, updates and links what `packages.tsv` and its own link list name (see the [Omarchy cheat sheet](cheatsheets/omarchy-cheatsheet.md)). Merging personal settings over Omarchy's own files (Ghostty, Neovim, Herdr, Claude Code's `settings.json`, Git, the shell) is not built yet; the check reports those links, and the Omarchy `verify.sh` lists them without failing on them.

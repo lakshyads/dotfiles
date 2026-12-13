@@ -441,7 +441,8 @@ reload
 
 Full command references for the tools that get the most daily use. These live in `docs/cheatsheets/` so you can open them in-repo rather than fishing through web docs (this folder doubles as an Obsidian vault — see `home.nix`'s `Documents/workspace/my-matrix/a-utils/cheatsheets` symlink):
 
-- **[Compatibility check](docs/compat-check.md)**: read-only report of how a macOS or Omarchy machine fits this repo, before anything is applied; Omarchy support itself is not built yet
+- **[Compatibility check](docs/compat-check.md)**: read-only report of how a macOS or Omarchy machine fits this repo, before anything is applied; the Omarchy setup runs it first
+- **[Omarchy cheat sheet](docs/cheatsheets/omarchy-cheatsheet.md)**: the same four commands on Omarchy, who installs and updates what there, the post-update hook, gotchas
 - **[Software inventory](docs/inventory.md)**: full list of GUI apps, CLI tools, and language runtimes — update this whenever `configuration.nix`, `home.nix`, or `.tool-versions` changes
 - **[Nix cheat sheet](docs/cheatsheets/nix-cheatsheet.md)**: `darwin-rebuild` workflow, rollback, generations, garbage collection, the `homebrew.onActivation.cleanup` gotcha
 - **[Homebrew cheat sheet](docs/cheatsheets/homebrew-cheatsheet.md)**: install, daily commands, nix-homebrew notes, FAQ, common pitfalls
@@ -483,7 +484,7 @@ dotfiles/
 ├── Brewfile                   # RETIRED — pointer stub, superseded by configuration.nix
 ├── home/                      # edit-in-place source for home-manager's mkOutOfStoreSymlink files
 │   ├── AGENTS.md              # shared agent instructions (Claude, Codex, opencode, Pi, Antigravity CLI)
-│   ├── .tool-versions         # asdf runtime versions
+│   ├── .tool-versions         # runtime versions (asdf on the Mac, mise on Omarchy)
 │   ├── npm-globals.txt        # global npm CLIs (pi, *-axi, …)
 │   ├── agent-skills.txt       # third-party agent skills (npx skills)
 │   ├── skills/                # the repo's own agent skills (smell, commit-message, pr-description, architecture-plan)
@@ -497,8 +498,13 @@ dotfiles/
 │       ├── nvim/              # lazy.nvim config: init.lua, lua/{vim_config,keys,plugin}.lua, lua/plugins/
 │       ├── herdr/config.toml
 │       └── linearmouse/linearmouse.json
-├── platforms/omarchy/packages.tsv  # Omarchy treatment of each Mac declaration (read by compat-check.sh)
-├── tests/compat-check.test.sh     # fixture tests for compat-check.sh
+├── platforms/omarchy/         # what bootstrap/rebuild/update/verify.sh run on Linux (docs/cheatsheets/omarchy-cheatsheet.md)
+│   ├── packages.tsv           # Omarchy treatment of each Mac declaration (read by compat-check.sh and rebuild.sh)
+│   ├── bootstrap.sh, rebuild.sh, update.sh, verify.sh, lib.sh
+│   ├── post-update.sh         # hook omarchy update runs: npm globals, agent skills, Infinitary alpha
+│   ├── infinitary-alpha.sh    # Infinitary alpha from its published Arch recipe, SHA-256 checked
+│   └── mise.toml              # mise tools Omarchy installs at latest (the add-mise rows)
+├── tests/                     # fixture tests: compat-check.test.sh, omarchy-setup.test.sh, shared fixtures.sh
 └── docs/
     ├── inventory.md           # full list of installed apps, tools, and runtimes
     ├── compat-check.md        # what compat-check.sh reports, and its limits

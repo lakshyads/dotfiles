@@ -20,6 +20,8 @@ set -uo pipefail
 # Deliberately NOT set -e — continue past individual failures for a full report.
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# On Linux the same command is the Omarchy setup; everything below is the Mac's.
+[[ "$(uname -s)" == Linux ]] && exec "$DOTFILES_DIR/platforms/omarchy/verify.sh" "$@"
 
 PASS=0; FAIL=0; WARN=0
 FAILURES=()

@@ -18,7 +18,16 @@ LIST="$DOTFILES_DIR/home/npm-globals.txt"
 MODE="${1:-sync}"
 
 export NPM_CONFIG_PREFIX="${NPM_CONFIG_PREFIX:-$HOME/.local/share/npm-global}"
-export PATH="$NPM_CONFIG_PREFIX/bin:${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+# On Omarchy, Node comes from mise, and entries Omarchy already ships as a
+# package (platforms/omarchy/packages.tsv treatment "default", such as Pi) are
+# skipped so the npm copy cannot shadow it.
+OMARCHY_SHIPS=""
+if [[ "$(uname -s)" == Linux ]]; then
+  export PATH="$NPM_CONFIG_PREFIX/bin:${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$PATH"
+  OMARCHY_SHIPS="$(awk -F'\t' '!/^#/ && $2 == "npm" && $4 == "default" { print $1 }' "$DOTFILES_DIR/platforms/omarchy/packages.tsv")"
+else
+  export PATH="$NPM_CONFIG_PREFIX/bin:${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+fi
 
 if [[ -t 1 ]]; then
   G=$'\033[0;32m' Y=$'\033[0;33m' B=$'\033[0;34m' R=$'\033[0m'
@@ -35,7 +44,7 @@ case "$MODE" in
 esac
 
 if ! command -v npm >/dev/null 2>&1; then
-  warn "npm not found — install Node via asdf first (./bootstrap.sh)"
+  warn "npm not found — install Node first with ./bootstrap.sh (asdf on the Mac, mise on Omarchy)"
   exit 1
 fi
 mkdir -p "$NPM_CONFIG_PREFIX"
@@ -77,6 +86,10 @@ while IFS= read -r line; do
     name="$line" pin=""
   fi
   declared+=("$name")
+  if grep -qxF -- "$name" <<<"$OMARCHY_SHIPS"; then
+    done_ "$name: skipped, Omarchy ships it"
+    continue
+  fi
   have="$(installed_version "$name")"
 
   if [[ -n "$pin" ]]; then

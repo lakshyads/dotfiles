@@ -510,11 +510,12 @@ expected_owner() {
     esac
   else
     case "$omarchy" in
-      default|add-pacman|alternative)
+      default|add-pacman|add-agent|add-aur|add-recipe|alternative)
         [[ "$owner" == pacman:* ]] || return 1
         [[ "$packages" == - ]] && return 0
         grep -qx -- "${owner#pacman:}" <<<"$(tr '|' '\n' <<<"$packages")" ;;
       add-npm) [[ "$owner" == npm ]] ;;
+      add-mise) [[ "$owner" == mise ]] ;;
       *) return 0 ;;
     esac
   fi
@@ -553,18 +554,7 @@ report_executable() {
 # ── Software ──────────────────────────────────────────────────────────────────
 
 HB_PREFIX="$ROOT/opt/homebrew"
-
-# A vendor app without a package record: its desktop entry or AppImage.
-desktop_entry_for() {
-  local short f name
-  short="$(tr '[:upper:]' '[:lower:]' <<<"$1")"
-  for f in "$HOME"/.local/share/applications/* "$ROOT"/usr/share/applications/* "$HOME"/Applications/* "$HOME"/.local/bin/*; do
-    [[ -e "$f" ]] || continue
-    name="$(basename "$f" | tr '[:upper:]' '[:lower:]')"
-    case "$name" in *"$short"*.desktop|*"$short"*.appimage) return 0 ;; esac
-  done
-  return 1
-}
+MISE_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
 
 software_macos() {
   local decl="$1" kind="$2" cmd="$3" entry="$4" short="${1##*/}" v pin
@@ -602,9 +592,8 @@ software_macos() {
 
 software_omarchy() {
   local decl="$1" kind="$2" cmd="$3" entry="$4" omarchy="$5" packages="$6" note="$7"
-  local p v r found="" repo="" short="${1##*/}"
-  short="${short%%@*}"
-  if [[ "$packages" != - ]]; then
+  local p v r found="" repo=""
+  if [[ "$packages" != - && "$omarchy" != add-mise ]]; then
     for p in $(tr '|' ' ' <<<"$packages"); do
       v="$(pkg_version "$p")"
       if [[ -n "$v" ]]; then found="$p $v"; break; fi
@@ -616,9 +605,9 @@ software_omarchy() {
   fi
   local nn=""; [[ "$note" != - ]] && nn="; $note"
   case "$omarchy" in
-    default|add-pacman)
+    default|add-pacman|add-agent)
       if [[ -n "$found" ]]; then
-        emit Software "$decl" installed "${omarchy/add-pacman/added} package $found$nn"
+        emit Software "$decl" installed "${omarchy/#add-*/added} package $found$nn"
         if [[ "$kind" == npm && -n "$(npm_installed_version "$decl")" ]]; then
           emit Software "$decl" warn "a second copy is in the npm prefix; Omarchy's package should be the only one"
         fi
@@ -637,19 +626,26 @@ software_omarchy() {
       else
         emit Software "$decl" alternative "$packages not installed$nn"
       fi ;;
-    add-npm)
-      v="$(npm_installed_version "$decl")"
-      if [[ -n "$v" ]]; then emit Software "$decl" installed "npm $v"
-      else emit Software "$decl" missing "from home/npm-globals.txt; not in the npm prefix"
-      fi ;;
-    add-vendor)
-      if [[ "$cmd" != - && -n "$(which_all "$cmd")" ]]; then
-        emit Software "$decl" installed "vendor release on PATH; version and checksum not verified$nn"
-      elif desktop_entry_for "$short"; then
-        emit Software "$decl" installed "vendor app found by its desktop entry or AppImage; version not verified$nn"
+    add-aur|add-recipe)
+      if [[ -n "$found" ]]; then
+        emit Software "$decl" installed "added package $found$nn"
       else
-        emit Software "$decl" missing "not detected$nn"
+        emit Software "$decl" missing "$packages not installed$nn"
       fi ;;
+    add-mise)
+      v="$(find "$MISE_DIR/installs/$packages" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; 2>/dev/null | sort | tail -n1)"
+      if [[ -n "$v" ]]; then emit Software "$decl" installed "mise $packages $v$nn"
+      else emit Software "$decl" missing "mise $packages not installed$nn"
+      fi ;;
+    add-npm)
+      local pin
+      v="$(npm_installed_version "$decl")"; pin="$(npm_pin "$entry")"
+      if [[ -z "$v" ]]; then emit Software "$decl" missing "from home/npm-globals.txt; not in the npm prefix"
+      elif [[ -n "$pin" && "$v" != "$pin" ]]; then emit Software "$decl" warn "npm $v, pinned to $pin"
+      else emit Software "$decl" installed "npm $v"
+      fi ;;
+    skip)
+      emit Software "$decl" n/a "skipped on Omarchy$nn" ;;
     web-or-mac)
       emit Software "$decl" n/a "$note" ;;
     *)
@@ -712,7 +708,7 @@ mise_name() { case "$1" in nodejs) echo node ;; golang) echo go ;; *) echo "$1" 
 report_runtimes() {
   local pins="$DOTFILES_DIR/home/.tool-versions" lang ver
   [[ -r "$pins" ]] || { emit Runtimes .tool-versions unknown "home/.tool-versions unreadable"; return; }
-  local asdf_dir="${ASDF_DATA_DIR:-$HOME/.asdf}" mise_dir="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
+  local asdf_dir="${ASDF_DATA_DIR:-$HOME/.asdf}" mise_dir="$MISE_DIR"
   local configs="" c
   for c in "$ROOT"/etc/mise/conf.d/*.toml "$ROOT/etc/mise/config.toml" "$HOME/.config/mise/config.toml" "$HOME/.mise.toml"; do
     [[ -r "$c" ]] && configs="$configs$c"$'\n'
@@ -757,7 +753,7 @@ report_runtimes() {
 
 mac_only_link() {
   case "$1" in
-    .baby-menu/*|.config/linearmouse/*|Documents/*) return 0 ;;
+    .baby-menu/*|.config/linearmouse/*|.config/wezterm|Documents/*) return 0 ;;
   esac
   return 1
 }
@@ -772,8 +768,9 @@ report_links() {
   local rel p real
   local links
   links="$(sed -n -E 's/^[[:space:]]*home\.file\."([^"]+)"\.source.*/\1/p' "$DOTFILES_DIR/home.nix")"
-  # Omarchy points each agent's instructions at this file.
-  [[ "$OS_KIND" == linux ]] && links="$links"$'\n'".agents/AGENTS.md"
+  # Omarchy points each agent's instructions at this file; the other two are
+  # platforms/omarchy/rebuild.sh's mise tools and Omarchy's post-update hook.
+  [[ "$OS_KIND" == linux ]] && links="$links"$'\n'".agents/AGENTS.md"$'\n'".config/mise/conf.d/dotfiles.toml"$'\n'".config/omarchy/hooks/post-update.d/dotfiles"
   while IFS= read -r rel; do
     [[ -n "$rel" ]] || continue
     p="$HOME/$rel"
