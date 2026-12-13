@@ -6,8 +6,8 @@
 #   ./bootstrap.sh --full    # never asks; reports a missing identity instead
 #
 # In order: the compat-check gate; ~/.dotfiles; Git identity, only when
-# missing; ./rebuild.sh; then the sign-ins only a person can do, and how to
-# use docker without sudo when it still needs it. Omarchy itself already
+# missing; ./rebuild.sh; then the sign-ins only a person can do, and how
+# docker is used: with sudo, Omarchy's default. Omarchy itself already
 # provides what the Mac bootstrap installs by hand (a package manager, mise,
 # Git), so nothing else is set up here. Safe to re-run.
 
@@ -68,9 +68,9 @@ cat <<'STEPS'
   Open Bitwarden, Postman and Infinitary from the app launcher and sign in there.
 STEPS
 
-# Omarchy's default leaves docker behind sudo; only the person can choose to
-# give their account root-equivalent docker access, so this says how, and
-# changes nothing.
+# This setup keeps Omarchy's default, docker behind sudo. Only the person can
+# give their account root-equivalent docker access, which supabase start
+# needs, so this says how and changes nothing.
 if docker_on_path; then
   access="$(docker_access)"
   [[ "$access" != unknown ]] && section "Docker"
@@ -78,10 +78,11 @@ if docker_on_path; then
     direct) done_ "docker runs without sudo (Sudoless Docker is on)" ;;
     after-reboot) warn "Sudoless Docker is on for your account; reboot to use docker without sudo" ;;
     sudo) cat <<STEPS
-  docker needs sudo: Omarchy keeps your account out of the docker group,
-  which can act as root without a password. docker compose and supabase start
-  get permission denied until you turn on Sudoless Docker. It asks your
-  password and applies after a reboot:
+  docker runs with sudo, Omarchy's default, which this setup keeps:
+  sudo docker, sudo docker compose. Omarchy keeps your account out of the
+  docker group, which can act as root without a password.
+  supabase start needs docker without sudo. Only if you need it, turn on
+  Sudoless Docker; it asks your password and applies after a reboot:
     $SUDOLESS_DOCKER_CMD
 STEPS
     ;;

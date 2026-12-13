@@ -480,9 +480,11 @@ grep -qF '~/.gemini/AGENTS.md' "$F/out.txt" && bad "verify still warns about ~/.
 # The first real Omarchy run showed a passing docker command row while docker,
 # docker compose and supabase start were all denied the daemon's socket:
 # Omarchy keeps the account out of the docker group until Sudoless Docker is
-# turned on. verify says so, and how to turn it on, as a warning; then that a
-# reboot is left; then passes once docker works without sudo.
-expect_out "!  docker: needs sudo (Omarchy's default); docker compose and supabase start get permission denied. Without sudo: omarchy setup security sudoless docker, then reboot"
+# turned on. This setup keeps docker behind sudo, so verify says so, and what
+# supabase start needs, without a warning; then that a reboot is left once
+# Sudoless Docker is on; then passes once docker works without sudo.
+expect_out "→  docker: runs with sudo (Omarchy's default, kept here): sudo docker, sudo docker compose. supabase start needs Sudoless Docker: omarchy setup security sudoless docker, then reboot"
+grep -qF '!  docker:' "$F/out.txt" && bad "verify warns that docker needs sudo, the way this setup keeps: $(grep -F '!  docker:' "$F/out.txt")" || ok
 docker_access_state after-reboot
 run "$CHECKOUT/verify.sh"
 expect_exit 0
@@ -593,8 +595,10 @@ expect_exit 0
 expect_calls "git config --global user.name" "git config --global user.email" "${FRESH_CALLS[@]}"
 expect_link .dotfiles "$REPO"
 expect_out "gh auth login"
-# The closing steps say docker needs sudo, and how to use it without.
-expect_out "docker needs sudo: Omarchy keeps your account out of the docker group,"
+# The closing steps say docker runs with sudo here, and what supabase start
+# needs instead.
+expect_out "docker runs with sudo, Omarchy's default, which this setup keeps:"
+expect_out "supabase start needs docker without sudo."
 expect_out "    omarchy setup security sudoless docker"
 expect_out "Then run ./verify.sh."
 
