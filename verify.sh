@@ -282,8 +282,9 @@ info "8. Config File Integrity"
 
 GHOSTTY_CFG="$HOME/.config/ghostty/config"
 check_contains "$GHOSTTY_CFG" "font-family"           "ghostty-config: font-family set"
-check_contains "$GHOSTTY_CFG" "term = xterm-256color" "ghostty-config: term=xterm-256color (SSH safety)"
 check_contains "$GHOSTTY_CFG" "theme"                 "ghostty-config: theme set"
+check_contains "$GHOSTTY_CFG" "config-file = shared.conf" "ghostty-config: loads shared.conf"
+check_contains "$HOME/.config/ghostty/shared.conf" "term = xterm-256color" "ghostty shared.conf: term=xterm-256color (SSH safety)"
 
 check_json "$HOME/.config/linearmouse/linearmouse.json" "linearmouse.json"
 check_json "$HOME/.baby-menu/preferences.json" "baby-menu preferences.json"

@@ -1,5 +1,7 @@
 # ~/.config/ghostty/config
 # Ghostty terminal config: modern defaults for macOS 2026.
+# This file holds the Mac-only settings; the lines Omarchy shares are in
+# shared.conf, loaded at the end.
 # Reload in-app: Cmd+Shift+,
 # View all options: ghostty +show-config --default --docs
 
@@ -13,21 +15,8 @@ font-size = 14
 # rose-pine-moon everywhere: matches WezTerm and Neovim for a consistent look.
 theme = light:Rose Pine Moon,dark:Rose Pine Moon
 
-# ---- Window appearance ----
+# ---- Window appearance (Mac) ----
 macos-titlebar-style = tabs
-window-padding-x = 10
-window-padding-y = 10
-background-opacity = 0.98
-
-# Restore window layout and session state after restart.
-window-save-state = always
-
-# ---- Interaction ----
-# Select text, it's automatically copied (Linux-style, feels natural once used to it).
-copy-on-select = clipboard
-
-# Cursor hides while typing so it doesn't obscure the text you're reading.
-mouse-hide-while-typing = true
 
 # ---- Quick Terminal (Quake-style dropdown) ----
 # Press Ctrl+backtick anywhere on macOS to summon a terminal from the top of the screen.
@@ -48,18 +37,11 @@ keybind = cmd+alt+down=goto_split:bottom
 keybind = cmd+shift+e=equalize_splits
 keybind = cmd+shift+f=toggle_split_zoom
 
-# ---- Scrollback ----
-# 25M lines. Generous buffer for AI coding agents that dump large diffs.
-scrollback-limit = 25000000
-
 # ---- Auto-update ----
 # "stable" = weekly-ish lag behind, skipping regressions. Use "tip" for latest.
 auto-update-channel = stable
 
-# ---- SSH compatibility ----
-# Ghostty uses xterm-ghostty as its TERM, which older remote hosts don't recognize.
-# Fall back to xterm-256color over SSH.
-term = xterm-256color
-
-# ---- Notifications ----
-desktop-notifications = true
+# ---- Shared with Omarchy ----
+# Loaded after this file. platforms/omarchy/rebuild.sh appends the same
+# include to Omarchy's own Ghostty config, so both systems load it last.
+config-file = shared.conf
