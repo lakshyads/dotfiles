@@ -64,11 +64,12 @@ installed_version() { awk -F'\t' -v n="$1" '$1 == n { print $2 }' <<<"$installed
 
 status=0
 install() {
-  local name="$1" spec="$2" was="$3"
+  local name="$1" spec="$2" was="$3" now
   info "Installing $spec (was ${was:-not installed}) …"
   if npm install -g --no-fund --no-audit "$spec" >/dev/null; then
     installed="$(list_installed)"
-    done_ "$name@$(installed_version "$name")"
+    now="$(installed_version "$name")"
+    if [[ -n "$was" && "$was" != "$now" ]]; then done_ "$name $was → $now"; else done_ "$name@$now"; fi
   else
     warn "$spec install failed"; status=1
   fi
@@ -109,7 +110,14 @@ while IFS= read -r line; do
       install "$name" "$name@latest" ""
     fi
   elif [[ "$MODE" == update ]]; then
-    install "$name" "$name@latest" "$have"
+    # Ask the registry first, so an update that changes nothing says so
+    # instead of reinstalling. If the registry cannot be read, install anyway.
+    latest="$(npm view "$name" version 2>/dev/null)"
+    if [[ -n "$latest" && "$latest" == "$have" ]]; then
+      done_ "$name@$have (already latest)"
+    else
+      install "$name" "$name@latest" "$have"
+    fi
   else
     done_ "$name@$have"
   fi

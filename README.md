@@ -313,7 +313,7 @@ After any changes, commit them to your dotfiles repo. Other machines pick up cha
 
 ## Updating Your Setup
 
-On Omarchy, `./update.sh` runs `omarchy update`, which also runs this repo's post-update hook; see [Updates](docs/cheatsheets/omarchy-cheatsheet.md#updates) in the Omarchy cheat sheet. The rest of this section is the Mac's.
+On Omarchy, `./update.sh` runs `omarchy update`, which also runs this repo's post-update hook, then names any managed app the Omarchy channel holds back; see [Updates](docs/cheatsheets/omarchy-cheatsheet.md#updates) in the Omarchy cheat sheet. The rest of this section is the Mac's.
 
 ### Apply config changes from another machine
 

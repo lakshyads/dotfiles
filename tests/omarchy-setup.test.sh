@@ -90,6 +90,10 @@ case "$name" in
       "default editor")
         mkdir -p "$HOME/.local/state/omarchy/defaults"; echo "$3" >"$HOME/.local/state/omarchy/defaults/editor" ;;
       "update ") ;;
+      "apply pacman")  # --render edge <dir>: the edge channel's pacman.conf and mirror list
+        [[ "$3 $4" == "--render edge" && -d "$5" ]] || exit 1
+        printf '[omarchy]\nServer = https://pkgs.omarchy.org/edge/$arch\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n' >"$5/pacman.conf"
+        printf 'Server = https://arm-mirror.omarchy.org/$arch/$repo\n' >"$5/mirrorlist" ;;
       "sudo docker")  # as omarchy-sudo-docker: exit 0 while docker needs sudo
         if [[ "${3:-}" == --configured ]]; then
           awk -F: -v u="$USER" '$1 == "docker" { n = split($4, m, ","); for (i = 1; i <= n; i++) if (m[i] == u) f = 1 } END { exit !f }' "$ROOT/etc/group" && exit 1
@@ -100,9 +104,17 @@ case "$name" in
       *) exit 99 ;;
     esac ;;
   pacman)
-    [[ "$1" == -Q ]] || exit 99
-    for d in "$ROOT/var/lib/pacman/local/$2"-*; do [[ -d "$d" ]] && exit 0; done
-    exit 1 ;;
+    case "$1" in
+      -Q) for d in "$ROOT/var/lib/pacman/local/$2"-*; do
+            [[ -d "$d" ]] && { printf '%s %s\n' "$2" "$(sed -n '/^%VERSION%$/{n;p;}' "$d/desc")"; exit 0; }
+          done
+          exit 1 ;;
+      -Qu)  # what the edge channel has newer: the served edge-upgrades file
+        [[ -s "$FIX_SERVE/edge-upgrades" ]] || exit 1
+        cat "$FIX_SERVE/edge-upgrades" ;;
+      *) exit 99 ;;
+    esac ;;
+  fakeroot) ;;
   mise)
     tilde='~'; log "mise $* (in ${PWD/#"$HOME"/$tilde})"
     [[ "$1" == install ]] || exit 99
@@ -122,6 +134,7 @@ case "$name" in
   npm)
     case "$1" in
       ls) echo '{}' ;;
+      view) echo "${FIX_NPM_VERSION:-1.0.0}" ;;  # the registry's latest
       install)
         spec="${*: -1}"; rest="${spec:1}"; pkgname="${spec:0:1}${rest%@*}"; ver="${rest##*@}"
         [[ "$ver" == latest || "$rest" != *@* ]] && ver="${FIX_NPM_VERSION:-1.0.0}"
@@ -181,7 +194,7 @@ done
 ln -s "$TEST_BASH" "$TOOLS/bash"
 command -v jq >/dev/null || { echo "jq is needed to run these tests" >&2; exit 1; }
 
-STANDIN_NAMES="uname getconf omarchy pacman yay mise npm node npx sudo makepkg curl git
+STANDIN_NAMES="uname getconf omarchy pacman fakeroot yay mise npm node npx sudo makepkg curl git
                nix darwin-rebuild brew xcode-select sw_vers sysctl asdf claude agent"
 
 fixture() {
@@ -535,13 +548,37 @@ expect_out "✗  jq: conflict"
 expect_out "✗  fd: shadowed"
 CPATH="${CPATH%:"$F/extra/bin"}"; rm -f "$FHOME/.local/bin/jq"
 
-# update.sh relinks a missing hook and hands over to omarchy update; nothing else.
+# update.sh relinks a missing hook, hands over to omarchy update, then names
+# the managed packages the stable channel holds back: the ones the edge
+# channel has newer, and Claude Desktop when Anthropic has released a build no
+# channel packages. An update that ran fine but left an app behind with no
+# word of why read as if update.sh were broken. Everything after omarchy
+# update only reads: the edge comparison uses a throwaway database under
+# fakeroot, never sudo or the channel switch.
 rm "$FHOME/.config/omarchy/hooks/post-update.d/dotfiles"
 repo_before="$(repo_state)"
+CLAUDE_APT="downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-arm64/Packages"
+mkdir -p "$SERVE/$(dirname "$CLAUDE_APT")"
+printf 'Package: claude-desktop\nVersion: 0.9.0\n\nPackage: claude-desktop\nVersion: 1.0.1\n\nPackage: other\nVersion: 9.0\n' >"$SERVE/$CLAUDE_APT"
+printf 'bitwarden 1.0-1 -> 1.1-1\nlinux-firmware 1.0-1 -> 2.0-1\n' >"$SERVE/edge-upgrades"
 run "$CHECKOUT/update.sh"
 expect_exit 0
-expect_calls "omarchy update"
+sed -i -E 's#/[^ ]*/dotfiles-held-back\.[A-Za-z0-9]+#<tmp>#g' "$F/calls.log"
+expect_calls "omarchy update" "omarchy apply pacman --render edge <tmp>/conf" \
+  "fakeroot -- pacman -Sy --config <tmp>/conf/pacman.conf --dbpath <tmp>/db --logfile /dev/null --disable-sandbox-filesystem" \
+  "pacman -Qu --config <tmp>/conf/pacman.conf --dbpath <tmp>/db" "pacman -Q claude-desktop" "curl https://$CLAUDE_APT"
 expect_link .config/omarchy/hooks/post-update.d/dotfiles "$FHOME/.dotfiles/platforms/omarchy/post-update.sh"
+expect_out "Held back by the stable channel"
+expect_out "bitwarden 1.0-1 installed; the edge channel has 1.1-1"
+expect_out "claude-desktop 1.0 installed; Anthropic has released 1.0.1, which no Omarchy channel packages yet"
+grep -q 'linux-firmware' "$F/out.txt" && bad "a package packages.tsv does not manage was named" || ok
+
+# When the edge channel and Anthropic have nothing newer, it says nothing is held back.
+rm "$SERVE/edge-upgrades"
+printf 'Package: claude-desktop\nVersion: 1.0\n' >"$SERVE/$CLAUDE_APT"
+run "$CHECKOUT/update.sh"
+expect_exit 0
+expect_out "no managed package is held back by the channel"
 
 # The hook, run as omarchy-hook runs it (bash <file>, no shell PATH set up),
 # after a newer alpha was published: npm globals and skills update, the newer
@@ -554,7 +591,7 @@ hook_calls=("npm ls -g --depth=0 --json")
 while IFS= read -r e; do
   name="$(sed -E 's/[[:space:]]*#.*//; s/[[:space:]]+$//' <<<"$e")"
   [[ -z "$name" || "$name" == @earendil-works/pi-coding-agent ]] && continue
-  hook_calls+=("npm install -g --no-fund --no-audit $name@latest" "npm ls -g --depth=0 --json")
+  hook_calls+=("npm view $name version" "npm install -g --no-fund --no-audit $name@latest" "npm ls -g --depth=0 --json")
 done <"$REPO/home/npm-globals.txt"
 hook_calls+=("npx -y skills update -g -y" "pacman -Q infinitary-alpha-bin" "curl $BUILDS_URL"
   "curl https://downloads.getinfinitary.com/releases/v$ALPHA2/infinitary-alpha-bin-$ALPHA2-arm64.PKGBUILD"
@@ -564,11 +601,20 @@ grep -q '^git ' "$F/calls.log" && bad "the hook ran git" || ok
 [[ "$(repo_state)" == "$repo_before" ]] && ok || bad "update or the hook changed the checkout"
 [[ "$(cat "$FHOME/.local/state/dotfiles/infinitary-alpha.sha256")" == *" $ALPHA2" ]] && ok || bad "newer alpha not recorded"
 
-# Run again with nothing new published: the alpha is current, so no download of the recipe.
+expect_out "gh-axi 1.0.0 → 1.1.0"
+
+# Run again with nothing new published: the alpha is current, so no download
+# of the recipe, and every npm global is already the registry's latest, so
+# none is reinstalled and the output says so (an update that printed
+# "Installing gh-axi@latest (was 1.1.0)" for an unchanged package read as if
+# updating did nothing).
 NPM_VERSION=1.1.0 run "$FHOME/.config/omarchy/hooks/post-update.d/dotfiles"
 expect_exit 0
 grep -q 'makepkg' "$F/calls.log" && bad "an unchanged alpha was rebuilt" || ok
 expect_out "Infinitary alpha $ALPHA2 is current"
+grep -q '^npm install' "$F/calls.log" && bad "an npm global already at latest was reinstalled" || ok
+expect_out "gh-axi@1.1.0 (already latest)"
+grep -qF 'Installing' "$F/out.txt" && bad "an unchanged npm global was reported as installing" || ok
 
 # A recipe whose bytes do not match the published SHA-256 is never built.
 fixture alpha-mismatch
