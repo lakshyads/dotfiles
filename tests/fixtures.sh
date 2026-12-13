@@ -99,6 +99,25 @@ omarchy_current() {
   pkg docker 1:29.1.0-1 docker
 }
 
+# Docker access as Omarchy 4.6.1 leaves it: the docker group in /etc/group,
+# with the account jdoe in it once Sudoless Docker is on, and the daemon's
+# socket. The socket's owner write bit stands for this session's access, so
+# the fixture reads the same when the tests run as root. States: sudo
+# (Omarchy's default), after-reboot (Sudoless Docker turned on, this session
+# started before it) and direct (on and applied).
+docker_access_state() {
+  local members="" mode=444
+  case "$1" in
+    after-reboot) members=jdoe ;;
+    direct) members=jdoe; mode=644 ;;
+  esac
+  mkdir -p "$ROOT/etc" "$ROOT/var/run"
+  printf 'root:x:0:\nwheel:x:998:jdoe\ndocker:x:973:%s\n' "$members" >"$ROOT/etc/group"
+  rm -f "$ROOT/var/run/docker.sock"
+  : >"$ROOT/var/run/docker.sock"
+  chmod "$mode" "$ROOT/var/run/docker.sock"
+}
+
 link_repo_files() {  # every home.nix link, pointing into the checkout as Home Manager makes it
   ln -s "$REPO" "$FHOME/.dotfiles"
   local rel src

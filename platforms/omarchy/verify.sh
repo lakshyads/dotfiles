@@ -9,7 +9,9 @@
 # is missing, a link rebuild.sh makes that is missing or in conflict, and any
 # command another copy conflicts with or shadows, and an Omarchy file whose
 # personal settings are not merged in. Alternatives, web-or-mac rows and the
-# agent rule links Omarchy makes itself are shown, never failed.
+# agent rule links Omarchy makes itself are shown, never failed. So is whether
+# docker needs sudo, which `omarchy sudo docker` answers: a warning until
+# Sudoless Docker is on.
 # Exit 0 when nothing fails, 1 otherwise, or the check's own exit code when the
 # edition is not a current Omarchy.
 
@@ -79,6 +81,19 @@ while IFS="$TAB" read -r _ key status detail; do
     esac
   fi
 done < <(check_rows Links)
+
+# docker on PATH is not docker you can use: the Commands row passes either way.
+# Sudoless Docker is the person's own choice, made with their password and a
+# reboot, so needing sudo is a warning, never a failure.
+if docker_on_path; then
+  section "Docker"
+  case "$(docker_access)" in
+    direct) pass "docker: runs without sudo (Sudoless Docker is on)" ;;
+    after-reboot) note "docker: Sudoless Docker is on for your account; reboot to use docker without sudo" ;;
+    sudo) note "docker: needs sudo (Omarchy's default); docker compose and supabase start get permission denied. Without sudo: $SUDOLESS_DOCKER_CMD, then reboot" ;;
+    *) note "docker: this Omarchy has no 'omarchy sudo docker' to say whether docker needs sudo" ;;
+  esac
+fi
 
 printf "\n${W}%d passed, %d failed, %d warnings${R}\n" "$PASS" "$FAIL" "$WARN"
 if (( FAIL > 0 )); then

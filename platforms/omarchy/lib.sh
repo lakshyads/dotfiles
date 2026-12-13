@@ -73,6 +73,37 @@ owned_links() {
 
 link_ok() { [[ -L "$1" && "$(readlink "$1")" == "$2" ]]; }
 
+# Whether the gate's report found a docker command on PATH.
+docker_on_path() {
+  awk -F'\t' '$1 == "Executables" && $2 == "docker" { f = 1 } END { exit !f }' <<<"$CHECK_TSV"
+}
+
+# docker_access: how this account reaches the Docker daemon, as Omarchy's own
+# `omarchy sudo docker` answers it. Omarchy leaves accounts out of the docker
+# group, which can act as root without a password, and Sudoless Docker (Setup >
+# Security) adds the account; the new group applies only after a reboot, so
+# the two questions differ in between. Prints one of: direct (docker works
+# without sudo), after-reboot (Sudoless Docker is on for the account, not yet
+# for this session), sudo (Omarchy's default) or unknown (no such command).
+docker_access() {
+  local now configured
+  omarchy sudo docker >/dev/null 2>&1; now=$?
+  case "$now" in
+    1) echo direct; return ;;
+    0) ;;
+    *) echo unknown; return ;;
+  esac
+  omarchy sudo docker --configured >/dev/null 2>&1; configured=$?
+  case "$configured" in
+    0) echo sudo ;;
+    1) echo after-reboot ;;
+    *) echo unknown ;;
+  esac
+}
+
+# Omarchy's command behind the menu's Setup > Security > Sudoless Docker.
+SUDOLESS_DOCKER_CMD="omarchy setup security sudoless docker"
+
 # link_file <path> <target> [dry-run]: makes path a link to target. Whatever is
 # in the way - a file, a folder or another link - is moved aside to
 # <path>.backup-<time> first, never deleted. Prints what it did; silent when
