@@ -217,6 +217,10 @@ expect Links "~/.config/wezterm" n/a "Mac-only"
 expect Links "~/.config/mise/conf.d/dotfiles.toml" missing
 expect Links "~/.config/omarchy/hooks/post-update.d/dotfiles" missing
 expect Links "~/.agents/AGENTS.md" missing
+# Antigravity reads its global rules from ~/.gemini/AGENTS.md, the path home.nix
+# links on the Mac, and from Omarchy's ~/.gemini/config/AGENTS.md. Neither is
+# here, so the rules do not reach Antigravity and the row says so.
+expect Links "~/.gemini/AGENTS.md" missing "~/.gemini/config/AGENTS.md, which Antigravity also reads, does not lead to home/AGENTS.md"
 expect Links "~/.bashrc" missing "merges the personal settings"
 expect Links "~/.config/ghostty" n/a "Ghostty is not installed"
 
@@ -240,6 +244,7 @@ mkdir -p "$FHOME/.config/nvim/lua"; printf 'require("config.lazy")\n' >"$FHOME/.
 mkdir -p "$FHOME/.agents" "$FHOME/.claude"
 printf '# Personal rules\n' >"$FHOME/.agents/AGENTS.md"
 ln -s "$FHOME/.agents/AGENTS.md" "$FHOME/.claude/CLAUDE.md"
+mkdir -p "$FHOME/.gemini/config"; ln -s "$FHOME/.agents/AGENTS.md" "$FHOME/.gemini/config/AGENTS.md"
 mkdir -p "$FHOME/.local/share"; ln -s /usr/share/omarchy "$FHOME/.local/share/omarchy"
 # Git already carries the include rebuild.sh appends; Herdr's config has a
 # value spread over two lines, which the line-based merge cannot place.
@@ -266,6 +271,8 @@ expect Runtimes nodejs installed "via mise (node)"
 expect Runtimes nodejs conflict "node = \"lts\""
 expect Links "~/.config/nvim" missing "moves it to ~/.config/nvim-lazyvim"
 expect Links "~/.claude/CLAUDE.md" info "~/.agents/AGENTS.md"
+# Omarchy's link for Antigravity reaches the personal rules file, not home/AGENTS.md yet.
+expect Links "~/.gemini/AGENTS.md" info "linked to ~/.agents/AGENTS.md; it reaches home/AGENTS.md once that does"
 expect Links "~/.agents/AGENTS.md" missing "keeping a backup of any rules"
 expect Links "~/.config/git/config" ok "includes home/.config/git/delta.gitconfig"
 expect Links "~/.config/herdr" conflict "cannot be merged"

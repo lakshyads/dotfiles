@@ -353,8 +353,10 @@ done
 fixture rebuild-fresh
 omarchy_fresh; publish_alpha "$ALPHA"
 mkdir -p "$FHOME/.claude"; printf '#!/bin/sh\necho mine\n' >"$FHOME/.claude/statusline-command.sh"
-# Omarchy points Claude Code's rules at its shared file when it installs Claude.
+# Omarchy points Claude Code's rules at its shared file when it installs Claude,
+# and Antigravity's at ~/.gemini/config/AGENTS.md (omarchy-agent-instructions).
 ln -s "$FHOME/.agents/AGENTS.md" "$FHOME/.claude/CLAUDE.md"
+mkdir -p "$FHOME/.gemini/config"; ln -s "$FHOME/.agents/AGENTS.md" "$FHOME/.gemini/config/AGENTS.md"
 repo_before="$(repo_state)"
 share_before="$(omarchy_share)"
 run "$CHECKOUT/rebuild.sh"
@@ -459,9 +461,14 @@ for f in "~/.config/ghostty" "~/.config/herdr" "~/.claude/settings.json" "~/.con
 done
 expect_out "✓  ~/.config/nvim: links into the checkout"
 expect_out "✓  ~/.agents/AGENTS.md: links into the checkout"
-# Claude Code's rules link, which Omarchy made, now reaches home/AGENTS.md.
+# The first real Omarchy run warned that ~/.gemini/AGENTS.md, the Mac's path for
+# Antigravity's rules, was missing, though Omarchy's own link for Antigravity
+# already reached home/AGENTS.md. Antigravity reads both, so no warning.
+grep -qF '~/.gemini/AGENTS.md' "$F/out.txt" && bad "verify still warns about ~/.gemini/AGENTS.md: $(grep -F '~/.gemini/AGENTS.md' "$F/out.txt")" || ok
+# Claude Code's and Antigravity's rules links, which Omarchy made, now reach home/AGENTS.md.
 run "$CHECKOUT/compat-check.sh" --tsv
 expect_out "Links${TAB}~/.claude/CLAUDE.md${TAB}ok${TAB}links into the checkout (<dotfiles>/home/AGENTS.md)"
+expect_out "Links${TAB}~/.gemini/AGENTS.md${TAB}ok${TAB}Antigravity also reads Omarchy's ~/.gemini/config/AGENTS.md, which links into the checkout (<dotfiles>/home/AGENTS.md)"
 
 # Omarchy writes to its files again: its theme sync sets another Claude theme
 # (with jq and mv, as omarchy-theme-set-claude does), a model key is removed

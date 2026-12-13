@@ -818,6 +818,25 @@ report_merged() {
   fi
 }
 
+# home.nix links Antigravity's rules at ~/.gemini/AGENTS.md; Omarchy's
+# omarchy-agent-instructions links them at ~/.gemini/config/AGENTS.md instead.
+# Antigravity reads both and adds them up, so a second link would load the
+# rules twice: on Omarchy the Mac's path counts as covered when Omarchy's leads
+# to home/AGENTS.md. Returns 1, reporting nothing, for any other path, or when
+# Omarchy's link leads to neither home/AGENTS.md nor ~/.agents/AGENTS.md.
+report_omarchy_agy_rules() {
+  local rel="$1" via="$HOME/.gemini/config/AGENTS.md" real
+  [[ "$rel" == .gemini/AGENTS.md && -L "$via" ]] || return 1
+  real="$(canonical "$via")"
+  if [[ "$real" == "$DOTFILES_DIR/home/AGENTS.md" ]]; then
+    emit Links "~/$rel" ok "Antigravity also reads Omarchy's ~/.gemini/config/AGENTS.md, which links into the checkout ($real)"
+  elif [[ -e "$real" && "$real" == "$(canonical "$HOME/.agents/AGENTS.md")" ]]; then
+    emit Links "~/$rel" info "Antigravity also reads Omarchy's ~/.gemini/config/AGENTS.md, linked to ~/.agents/AGENTS.md; it reaches home/AGENTS.md once that does"
+  else
+    return 1
+  fi
+}
+
 OTHER_CHECKOUT=""
 report_links() {
   [[ "$OS_KIND" == macos || "$OS_KIND" == linux ]] || return 0
@@ -877,6 +896,10 @@ report_links() {
     else
       if [[ "$OS_KIND" == macos ]]; then
         emit Links "~/$rel" missing "home.nix declares this link"
+      elif report_omarchy_agy_rules "$rel"; then
+        :
+      elif [[ "$rel" == .gemini/AGENTS.md ]]; then
+        emit Links "~/$rel" missing "not present, and Omarchy's ~/.gemini/config/AGENTS.md, which Antigravity also reads, does not lead to home/AGENTS.md; omarchy agent instructions agy makes that link"
       else
         emit Links "~/$rel" missing "not present yet"
       fi
