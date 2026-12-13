@@ -1,0 +1,27 @@
+{
+  "theme": "custom:omarchy",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "herdr integration hook claude session-start"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "herdr integration hook claude stop"
+          }
+        ]
+      }
+    ]
+  }
+}

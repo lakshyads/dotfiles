@@ -22,9 +22,9 @@ cd ~/dotfiles                # wherever the checkout is
 ./compat-check.sh            # read-only report; every command below runs it first
 ./rebuild.sh --dry-run       # list every install and link; runs and writes nothing
 ./bootstrap.sh               # first run: ~/.dotfiles, Git identity if missing, rebuild, sign-in list
-./rebuild.sh                 # install what is missing, link what is not linked; a second run does nothing
+./rebuild.sh                 # install what is missing, link and merge what is not; a second run does nothing
 ./update.sh                  # link the post-update hook, then `omarchy update`
-./verify.sh                  # exit 1 on a missing install or link this setup owns, or a conflicting command
+./verify.sh                  # exit 1 on a missing install, link or merge this setup owns, or a conflicting command
 ./verify.sh > ~/verify-report.txt 2>&1   # keep a report to share
 ```
 
@@ -47,6 +47,22 @@ Every command stops before changing anything unless `./compat-check.sh` exits 0,
 Runtime pins: `~/.tool-versions` links to `home/.tool-versions` and `rebuild.sh` runs `mise install` from the home folder, so mise installs the same versions asdf does on the Mac. mise reads asdf's names (`nodejs`, `golang`).
 
 `rebuild.sh` also runs `omarchy default editor nvim` and links `~/.dotfiles`, the repo's own skills (into `~/.agents/skills`, `~/.claude/skills` and `~/.gemini/config/skills`), the Claude Code status line script and the hook. A file or folder already in the way is moved to `<name>.backup-<date>-<time>`, never deleted. Omarchy's own skill links stay.
+
+## Personal settings over Omarchy's
+
+Omarchy keeps writing to its own config files (theme sync, agent hooks, migrations), so `rebuild.sh` layers the personal settings on top of them instead of replacing them, on every run. Nothing under `/usr/share/omarchy` is touched. Before the first change to one of Omarchy's files, its original is kept once as `<file>.omarchy-default`; later runs never replace that copy.
+
+| Omarchy file | What `rebuild.sh` does | Stays Omarchy's |
+|---|---|---|
+| `~/.config/ghostty/config` (only when Ghostty is installed) | appends one `config-file` line loading [`home/.config/ghostty/shared.conf`](../../home/.config/ghostty/shared.conf) last | font and colors (its theme and font menus); the Mac's titlebar, Cmd splits, quick terminal and auto-update are in the Mac-only `config` |
+| `~/.claude/settings.json` | merges [`home/.claude/settings.json`](../../home/.claude/settings.json) in with `jq`: its keys win, each hook list keeps Omarchy's entries and adds the missing ones | `theme` (written by Omarchy's theme sync); `autoUpdatesChannel` is left out because pacman updates Claude Code. Never a link: Omarchy's theme sync replaces the file with `mv` |
+| `~/.config/herdr/config.toml` | the repo's `[keys]` table replaces Omarchy's; every other repo key is set in its table | `[update] version_check = false` (pacman owns Herdr) and `[theme] name = "terminal"` (follows the Omarchy theme), plus Omarchy's comments and order |
+| `~/.config/git/config` | appends an `[include]` of [`home/.config/git/delta.gitconfig`](../../home/.config/git/delta.gitconfig) | everything else; identity stays in `~/.gitconfig` |
+| `~/.bashrc` | appends one guarded line sourcing [`platforms/omarchy/bashrc`](../../platforms/omarchy/bashrc): `home.nix`'s aliases (generated into `~/.local/state/dotfiles/aliases.bash` on every rebuild), the npm prefix on `PATH`, the Claude Code hooks variable, the Starship prompt from `home/.config/starship.toml`, fzf previews, `wtnew` and Atuin | Omarchy's Bash setup, which runs first; its agent account switcher stays first on `PATH` |
+| `~/.agents/AGENTS.md` | becomes a link to `home/AGENTS.md`; any rules written in it are kept as a backup first (a file holding only Omarchy's header comment has none) | Omarchy's links from each agent's rules file to it, which now reach `home/AGENTS.md` |
+| `~/.config/nvim` | Omarchy's LazyVim folder moves whole to `~/.config/nvim-lazyvim` (`NVIM_APPNAME=nvim-lazyvim nvim` still opens it), then links to `home/.config/nvim` | - |
+
+A setting removed from the repo's Claude Code or Herdr file is not removed from the merged file: the merge only adds and overrides. Remove it there by hand, or restore `<file>.omarchy-default` and run `./rebuild.sh`.
 
 ## Updates
 
@@ -90,6 +106,6 @@ The script refuses a recipe whose SHA-256 does not match, or whose address is ou
 
 - **Pi**: Omarchy ships Pi as a package, so `npm-globals.sh` skips its npm entry on Linux; an npm copy would shadow it.
 - **WezTerm**: not installed on Omarchy; Omarchy's default terminal runs Herdr. Its config link is Mac-only.
-- **Settings files** (`~/.config/nvim`, Ghostty, Herdr, Claude Code's `settings.json`, Git): `verify.sh` lists them but does not fail on them yet; they need merging over Omarchy's own files rather than a plain link, which a later setup step adds.
+- **Herdr's merge is line by line**: a value spread over several lines in either file stops it, leaving the file as it is; `./compat-check.sh` then reports `~/.config/herdr` as a conflict.
 - **Java and Python pins**: whether mise names the Java vendor build the same way and has a Python build for ARM Linux shows only on a real install; `./verify.sh` reports a pin mise could not install as missing.
-- **Tests**: `tests/omarchy-setup.test.sh` runs the four commands against a throwaway Omarchy machine with stand-ins for every outside command. It proves the calls and file changes, not what Omarchy's commands do on a real boot.
+- **Tests**: `tests/omarchy-setup.test.sh` runs the four commands against a throwaway Omarchy machine with stand-ins for every outside command, seeded with Omarchy's own default settings files from [`tests/omarchy-defaults/`](../../tests/omarchy-defaults/README.md). It proves the calls and file changes, not what Omarchy's commands do on a real boot.

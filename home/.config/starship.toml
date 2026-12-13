@@ -1,0 +1,42 @@
+# Starship prompt, shared by both systems. home.nix turns it into
+# ~/.config/starship.toml on the Mac; on Omarchy, platforms/omarchy/bashrc
+# points STARSHIP_CONFIG here, leaving Omarchy's own starship.toml in place.
+# The nodejs, python and golang segments are kept on purpose: they show the
+# runtime version of the project you are in.
+format = "$directory$git_branch$git_status$nodejs$python$golang$cmd_duration$line_break$character"
+
+[character]
+success_symbol = "[❯](purple)"
+error_symbol = "[❯](red)"
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+style = "bold cyan"
+
+[git_branch]
+symbol = " "
+style = "bold purple"
+
+[git_status]
+style = "bold red"
+
+[cmd_duration]
+min_time = 2000
+format = "[$duration]($style) "
+style = "yellow"
+
+[python]
+symbol = " "
+format = '[$symbol$pyenv_prefix($version )(\($virtualenv\) )]($style)'
+style = "yellow"
+
+[nodejs]
+symbol = " "
+format = "[$symbol($version )]($style)"
+style = "green"
+
+[golang]
+symbol = " "
+format = "[$symbol($version )]($style)"
+style = "cyan"

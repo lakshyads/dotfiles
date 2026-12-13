@@ -36,7 +36,7 @@ Three files, three jobs:
 |---|---|
 | `flake.nix` | Inputs (nixpkgs, nix-darwin, nix-homebrew, home-manager, each on a release branch named in the file) and the `darwinConfigurations."mac"` output |
 | `configuration.nix` | macOS system defaults (`system.defaults`), and Homebrew — every CLI tool (`homebrew.brews`, including asdf + its build deps) and GUI app (`homebrew.casks`) |
-| `home.nix` | User-level config only: zsh (`programs.zsh`, including shell init for zoxide/fzf/starship/atuin), Starship prompt (`xdg.configFile."starship.toml"`), git config (`programs.git`, `package = null`), every dotfile symlink, plus fonts and `zsh-completions` (the only `home.packages` entries) |
+| `home.nix` | User-level config only: zsh (`programs.zsh`, including shell init for zoxide/fzf/starship/atuin), Starship prompt (`xdg.configFile."starship.toml"`, read from `home/.config/starship.toml`), git config (`programs.git`, `package = null`, read from `home/.config/git/delta.gitconfig`), every dotfile symlink, plus fonts and `zsh-completions` (the only `home.packages` entries) |
 
 `bootstrap.sh` is the one-time entry point for a fresh Mac (installs Nix, does the first switch, then installs asdf runtimes, npm globals, agent skills, and the self-updating agent CLIs, and prompts for git identity). `rebuild.sh` is what you reach for day-to-day after editing config.
 

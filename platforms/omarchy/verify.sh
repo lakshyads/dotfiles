@@ -7,8 +7,9 @@
 # Reads ./compat-check.sh --tsv and fails on what this setup owns and finds
 # wrong: a package row, agent, mise tool, npm global, skill or runtime pin that
 # is missing, a link rebuild.sh makes that is missing or in conflict, and any
-# command another copy conflicts with or shadows. Alternatives, web-or-mac
-# rows and the settings links a later step will merge are shown, never failed.
+# command another copy conflicts with or shadows, and an Omarchy file whose
+# personal settings are not merged in. Alternatives, web-or-mac rows and the
+# agent rule links Omarchy makes itself are shown, never failed.
 # Exit 0 when nothing fails, 1 otherwise, or the check's own exit code when the
 # edition is not a current Omarchy.
 
@@ -26,6 +27,9 @@ pass() { printf "${G}  ✓${R}  %s\n" "$*"; PASS=$((PASS+1)); }
 fail() { printf "${RED}  ✗${R}  %s\n" "$*"; FAIL=$((FAIL+1)); FAILURES+=("$*"); }
 note() { printf "${Y}  !${R}  %s\n" "$*"; WARN=$((WARN+1)); }
 
+# The Omarchy files rebuild.sh merges the personal settings into, as the check names them.
+# shellcheck disable=SC2088  # the tildes are row names, never paths
+MERGED_ROWS="~/.config/ghostty ~/.config/herdr ~/.claude/settings.json ~/.config/git/config ~/.bashrc"
 owned_treatments=" default add-pacman add-agent add-aur add-mise add-recipe add-npm "
 treatment_of() { awk -F'\t' -v d="$1" '!/^#/ && $1 == d { print $4; exit }' "$MAP"; }
 
@@ -60,17 +64,18 @@ while IFS="$TAB" read -r _ key status detail; do
 done < <(check_rows Runtimes)
 
 section "Links"
-owned=" ~/.dotfiles $(owned_links | cut -f1 | sed 's#^#~/#' | tr '\n' ' ') "
+owned=" ~/.dotfiles $(owned_links | cut -f1 | sed 's#^#~/#' | tr '\n' ' ') $MERGED_ROWS "
 while IFS="$TAB" read -r _ key status detail; do
   if [[ "$owned" == *" $key "* ]]; then
     case "$status" in
-      ok) pass "$key" ;;
+      ok) pass "$key${detail:+: $detail}" ;;
+      n/a) ;;
       *) fail "$key: $status, $detail" ;;
     esac
   else
     case "$status" in
       ok|n/a) ;;
-      *) note "$key: $status, $detail (merged over Omarchy's file by a later setup step)" ;;
+      *) note "$key: $status, $detail" ;;
     esac
   fi
 done < <(check_rows Links)

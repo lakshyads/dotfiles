@@ -217,6 +217,8 @@ expect Links "~/.config/wezterm" n/a "Mac-only"
 expect Links "~/.config/mise/conf.d/dotfiles.toml" missing
 expect Links "~/.config/omarchy/hooks/post-update.d/dotfiles" missing
 expect Links "~/.agents/AGENTS.md" missing
+expect Links "~/.bashrc" missing "merges the personal settings"
+expect Links "~/.config/ghostty" n/a "Ghostty is not installed"
 
 # Existing Omarchy on edge after some use: conflicts the dotfiles must not
 # overwrite, and owners that must be told apart from intended wrappers.
@@ -239,6 +241,12 @@ mkdir -p "$FHOME/.agents" "$FHOME/.claude"
 printf '# Personal rules\n' >"$FHOME/.agents/AGENTS.md"
 ln -s "$FHOME/.agents/AGENTS.md" "$FHOME/.claude/CLAUDE.md"
 mkdir -p "$FHOME/.local/share"; ln -s /usr/share/omarchy "$FHOME/.local/share/omarchy"
+# Git already carries the include rebuild.sh appends; Herdr's config has a
+# value spread over two lines, which the line-based merge cannot place.
+mkdir -p "$FHOME/.config/git" "$FHOME/.config/herdr"
+cp "$REPO/tests/omarchy-defaults/git/config" "$FHOME/.config/git/config"
+printf '\n# Shared delta settings from the dotfiles checkout (added by its ./rebuild.sh)\n[include]\n\tpath = ~/.dotfiles/home/.config/git/delta.gitconfig\n' >>"$FHOME/.config/git/config"
+printf '[ui]\ntab_bar_right = [\n  { type = "zoom" },\n]\n' >"$FHOME/.config/herdr/config.toml"
 CPATH="$FHOME/.local/state/omarchy/agent-accounts/bin:$FHOME/.local/share/mise/shims:$FHOME/.local/bin:$ROOT/usr/bin:$FHOME/.local/share/npm-global/bin"
 run_check
 expect_exit 0
@@ -256,9 +264,11 @@ expect Executables codex ok "in front of the real CLI (pacman:openai-codex)"
 expect Executables gh ok "(pacman:github-cli)"
 expect Runtimes nodejs installed "via mise (node)"
 expect Runtimes nodejs conflict "node = \"lts\""
-expect Links "~/.config/nvim" conflict "unmanaged folder"
+expect Links "~/.config/nvim" missing "moves it to ~/.config/nvim-lazyvim"
 expect Links "~/.claude/CLAUDE.md" info "~/.agents/AGENTS.md"
-expect Links "~/.agents/AGENTS.md" info "shared agent rules"
+expect Links "~/.agents/AGENTS.md" missing "keeping a backup of any rules"
+expect Links "~/.config/git/config" ok "includes home/.config/git/delta.gitconfig"
+expect Links "~/.config/herdr" conflict "cannot be merged"
 
 # Stable package server but rc mirror list: a channel switch half done.
 fixture omarchy-channel-mismatch

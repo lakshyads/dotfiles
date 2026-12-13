@@ -1,0 +1,24 @@
+# Git settings shared by both systems: delta as the pager, and zdiff3
+# conflicts. Identity is not here; it stays in ~/.gitconfig.
+#
+# This file is read two ways, so it must stay valid as both git config and
+# TOML: quote every string value and write booleans as true or false.
+# - Mac: home.nix parses it with builtins.fromTOML into programs.git, which
+#   writes ~/.config/git/config.
+# - Omarchy: platforms/omarchy/rebuild.sh adds an [include] of this file to
+#   Omarchy's own ~/.config/git/config.
+
+[core]
+	pager = "delta"
+
+[interactive]
+	diffFilter = "delta --color-only"
+
+[delta]
+	navigate = true
+	light = false
+	line-numbers = true
+	side-by-side = true
+
+[merge]
+	conflictStyle = "zdiff3"

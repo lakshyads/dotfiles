@@ -53,11 +53,15 @@ software_installed() {
 # Every link the Omarchy setup owns, as path-under-home<TAB>target. Targets go
 # through ~/.dotfiles, as home.nix's do, so moving the checkout means moving
 # one link. ~/.dotfiles itself is handled first by ensure_dotfiles_link.
+# ~/.agents/AGENTS.md is the file Omarchy links every agent's rules to, so
+# linking it to home/AGENTS.md reaches them all.
 owned_links() {
   local skill dir
   printf '%s\t%s\n' .tool-versions "$HOME/.dotfiles/home/.tool-versions"
   printf '%s\t%s\n' .config/mise/conf.d/dotfiles.toml "$HOME/.dotfiles/platforms/omarchy/mise.toml"
   printf '%s\t%s\n' .claude/statusline-command.sh "$HOME/.dotfiles/home/.claude/statusline-command.sh"
+  printf '%s\t%s\n' .config/nvim "$HOME/.dotfiles/home/.config/nvim"
+  printf '%s\t%s\n' .agents/AGENTS.md "$HOME/.dotfiles/home/AGENTS.md"
   for skill in "$DOTFILES_DIR"/home/skills/*/; do
     skill="$(basename "$skill")"
     for dir in .agents/skills .claude/skills .gemini/config/skills; do
@@ -105,4 +109,20 @@ ensure_dotfiles_link() {
     return 0
   fi
   link_file "$HOME/.dotfiles" "$DOTFILES_DIR" "$dry"
+}
+
+# The header comment Omarchy writes into a new ~/.agents/AGENTS.md
+# (omarchy-agent-instructions). A file holding only that, or nothing, has no
+# rules of anyone's to keep, so it is replaced without a backup.
+OMARCHY_RULES_HEADER="<!-- Your instructions for every coding agent. Omarchy links this file into each agent harness (Claude Code, Codex, Pi, OpenCode, and the rest), so what you write here applies to all of them. -->"
+rules_file_blank() {
+  [[ -f "$1" && ! -L "$1" ]] || return 1
+  [[ -z "$(tr -d '[:space:]' <"$1")" || "$(<"$1")" == "$OMARCHY_RULES_HEADER" ]]
+}
+
+# Omarchy's LazyVim config is a real folder at ~/.config/nvim. It is moved
+# whole to ~/.config/nvim-lazyvim, where NVIM_APPNAME=nvim-lazyvim nvim still
+# opens it, instead of to a timestamped backup.
+lazyvim_aside_pending() {
+  [[ -d "$HOME/.config/nvim" && ! -L "$HOME/.config/nvim" && ! -e "$HOME/.config/nvim-lazyvim" && ! -L "$HOME/.config/nvim-lazyvim" ]]
 }

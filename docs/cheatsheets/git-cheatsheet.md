@@ -236,7 +236,7 @@ Gotchas:
 
 ### `wtnew` — this repo's shortcut
 
-`home.nix` defines a `wtnew` shell function (see `programs.zsh.initContent`) that wraps the setup above:
+`home/.config/shell/wtnew.sh` defines a `wtnew` shell function that wraps the setup above. The Mac's zsh loads it through `home.nix`'s `programs.zsh.initContent`, and Omarchy's Bash through `platforms/omarchy/bashrc`:
 
 ```bash
 wtnew <branch> [base-branch] [target-path]

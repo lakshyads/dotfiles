@@ -757,6 +757,45 @@ mac_only_link() {
   return 1
 }
 
+# On Omarchy these are merged into Omarchy's own files instead of linked,
+# because Omarchy keeps writing to them (theme sync, agent hooks, its
+# migrations). A file counts as merged when ./rebuild.sh would leave it as it
+# is, using the same functions it writes with. Returns 1 for any other path.
+report_merged() {
+  local rel="$1" file merged what
+  case "$rel" in
+    .config/ghostty)
+      if [[ -z "$(pkg_version ghostty)" ]]; then
+        emit Links "~/$rel" n/a "Ghostty is not installed"; return 0
+      fi
+      file="$HOME/.config/ghostty/config"; what="ends by loading home/.config/ghostty/shared.conf"
+      merged="$(settings_append "$file" "$SETTINGS_GHOSTTY_BLOCK")" ;;
+    .config/herdr)
+      file="$HOME/.config/herdr/config.toml"; what="config.toml has the personal [keys] and settings over Omarchy's"
+      merged="$(settings_herdr "$file" "$DOTFILES_DIR/home/.config/herdr/config.toml" 2>&1)" ||
+        { emit Links "~/$rel" conflict "config.toml cannot be merged: ${merged##*: }"; return 0; } ;;
+    .claude/settings.json)
+      if ! command -v jq >/dev/null 2>&1; then
+        emit Links "~/$rel" unknown "jq is not installed, so the merge cannot be compared"; return 0
+      fi
+      file="$HOME/.claude/settings.json"; what="home/.claude/settings.json merged over Omarchy's"
+      merged="$(settings_claude "$file" "$DOTFILES_DIR/home/.claude/settings.json" 2>/dev/null)" ||
+        { emit Links "~/$rel" conflict "not valid JSON, so it cannot be merged"; return 0; } ;;
+    .config/git/config)
+      file="$HOME/.config/git/config"; what="includes home/.config/git/delta.gitconfig"
+      merged="$(settings_append "$file" "$SETTINGS_GIT_BLOCK")" ;;
+    .bashrc)
+      file="$HOME/.bashrc"; what="sources platforms/omarchy/bashrc"
+      merged="$(settings_append "$file" "$SETTINGS_BASHRC_BLOCK")" ;;
+    *) return 1 ;;
+  esac
+  if [[ -f "$file" && "$merged" == "$(cat "$file")" ]]; then
+    emit Links "~/$rel" ok "merged: $what"
+  else
+    emit Links "~/$rel" missing "./rebuild.sh merges the personal settings into Omarchy's file"
+  fi
+}
+
 OTHER_CHECKOUT=""
 report_links() {
   [[ "$OS_KIND" == macos || "$OS_KIND" == linux ]] || return 0
@@ -767,9 +806,15 @@ report_links() {
   local rel p real
   local links
   links="$(sed -n -E 's/^[[:space:]]*home\.file\."([^"]+)"\.source.*/\1/p' "$DOTFILES_DIR/home.nix")"
-  # Omarchy points each agent's instructions at this file; the other two are
-  # platforms/omarchy/rebuild.sh's mise tools and Omarchy's post-update hook.
-  [[ "$OS_KIND" == linux ]] && links="$links"$'\n'".agents/AGENTS.md"$'\n'".config/mise/conf.d/dotfiles.toml"$'\n'".config/omarchy/hooks/post-update.d/dotfiles"
+  # Omarchy points each agent's instructions at ~/.agents/AGENTS.md; then
+  # platforms/omarchy/rebuild.sh's mise tools, Omarchy's post-update hook, and
+  # the two Omarchy files the personal settings are merged into.
+  if [[ "$OS_KIND" == linux ]]; then
+    links="$links"$'\n'".agents/AGENTS.md"$'\n'".config/mise/conf.d/dotfiles.toml"$'\n'".config/omarchy/hooks/post-update.d/dotfiles"
+    links="$links"$'\n'".config/git/config"$'\n'".bashrc"
+    # shellcheck source=platforms/omarchy/settings.sh
+    source "$DOTFILES_DIR/platforms/omarchy/settings.sh"
+  fi
   while IFS= read -r rel; do
     [[ -n "$rel" ]] || continue
     p="$HOME/$rel"
@@ -779,6 +824,9 @@ report_links() {
       else
         emit Links "~/$rel" n/a "Mac-only"
       fi
+      continue
+    fi
+    if [[ "$OS_KIND" == linux ]] && report_merged "$rel"; then
       continue
     fi
     if [[ -L "$p" ]]; then
@@ -798,7 +846,9 @@ report_links() {
       fi
     elif [[ -e "$p" ]]; then
       if [[ "$rel" == .agents/AGENTS.md ]]; then
-        emit Links "~/$rel" info "Omarchy's shared agent rules (a regular file); compare with home/AGENTS.md before linking"
+        emit Links "~/$rel" missing "Omarchy's shared agent rules file; ./rebuild.sh links home/AGENTS.md here, keeping a backup of any rules in it"
+      elif [[ "$OS_KIND" == linux && "$rel" == .config/nvim && -d "$p" ]]; then
+        emit Links "~/$rel" missing "Omarchy's LazyVim folder; ./rebuild.sh moves it to ~/.config/nvim-lazyvim and links home/.config/nvim"
       else
         emit Links "~/$rel" conflict "unmanaged $( [[ -d "$p" ]] && echo folder || echo file ) would be replaced by a link"
       fi

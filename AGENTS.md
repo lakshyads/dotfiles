@@ -11,7 +11,7 @@ Before answering any question about this Mac dev setup, shell tools, CLI tools, 
 | What is installed / how | `docs/inventory.md` |
 | How-to / CLI reference | `docs/cheatsheets/` (see index below) |
 | Bootstrap / wiring | `flake.nix`, `configuration.nix`, `home.nix`, `bootstrap.sh`, `rebuild.sh`, `verify.sh` |
-| Live config / "what is set?" | `home/.config/{wezterm,ghostty,nvim,herdr,linearmouse}/`, `home/.claude/`, `home/.baby-menu/`, `home/AGENTS.md`, `home/skills/`, `home.nix`'s `programs.zsh` block and `starship.toml` |
+| Live config / "what is set?" | `home/.config/{wezterm,ghostty,nvim,herdr,linearmouse}/`, `home/.config/{starship.toml,git/delta.gitconfig,shell/wtnew.sh}`, `home/.claude/`, `home/.baby-menu/`, `home/AGENTS.md`, `home/skills/`, `home.nix`'s `programs.zsh` block; on Omarchy also `platforms/omarchy/{settings.sh,bashrc}` |
 | Setup walkthrough / daily commands | `README.md` |
 | Omarchy / Linux compatibility and setup | `docs/compat-check.md`, `docs/cheatsheets/omarchy-cheatsheet.md`, `platforms/omarchy/`, `compat-check.sh` |
 
@@ -59,12 +59,14 @@ Never duplicate these. Every other place must link, not repeat.
 | Third-party agent skills (e.g. `lavish`) | `home/agent-skills.txt` | One `<owner/repo> <skill>` per line, always latest. Installed by `./agent-skills.sh` via `npx skills add -g`, so on-the-spot `npx skills add`/`update` converge. The repo's own skills (`home/skills/`) are linked by `home.nix` instead. |
 | Self-updating native installers (Claude Code `claude`, Cursor `agent`) | `bootstrap.sh` (install), `update.sh` (`claude update`, `agent update`) | Live in `~/.local/bin`; they update themselves. |
 | Nix-managed content (config only, plus fonts and zsh completion definitions) | `home.nix` | Config files, shell setup, symlinks. **No CLI tools in `home.packages`** — a Nix copy can't be upgraded individually and gets shadowed by stray Homebrew copies. |
-| Zsh plugins, aliases, keybinds, Starship prompt | `home.nix`'s `programs.zsh` block and `xdg.configFile."starship.toml"` | Antidote is retired — native home-manager zsh plugin toggles replace it. There is no more standalone plugin-list file. |
+| Zsh plugins, aliases, keybinds | `home.nix`'s `programs.zsh` block | Antidote is retired — native home-manager zsh plugin toggles replace it. There is no more standalone plugin-list file. On Omarchy, `rebuild.sh` generates Bash aliases from `shellAliases`, so aliases stay here only. |
+| Settings shared by the Mac and Omarchy | `home/.config/starship.toml`, `home/.config/git/delta.gitconfig`, `home/.config/shell/wtnew.sh`, `home/.config/ghostty/shared.conf` | Plain files: `home.nix` reads the first three on the Mac (`builtins.fromTOML`, `builtins.readFile`), Ghostty's Mac `config` loads the fourth, and Omarchy uses them directly. `delta.gitconfig` must stay valid as both git config and TOML. Mac-only Ghostty settings stay in `home/.config/ghostty/config`. |
 | Dotfile symlink targets | `home.nix`'s `home.file` / `mkOutOfStoreSymlink` entries | Every path under `~` that should point back into this repo |
 | Language runtime versions | `.tool-versions` | Version numbers only — never written in docs. Runtimes stay asdf-managed by design (not Nix-managed) — see README's Design Decisions. |
 | Omarchy treatment of each Mac declaration | `platforms/omarchy/packages.tsv` | One row per Homebrew/native/npm declaration: whether Omarchy includes it, offers an alternative, or how it gets it (the treatment is what `platforms/omarchy/rebuild.sh` installs it with; the header lists them). Adding or removing a declaration needs its row added or removed too (`tests/compat-check.test.sh` fails otherwise). |
 | Omarchy-only mise tools | `platforms/omarchy/mise.toml` | The `add-mise` rows' tool names at `latest`; never a version. |
 | Omarchy links | `platforms/omarchy/lib.sh`'s `owned_links` | Every path under `~` the Omarchy setup links; settings files that need merging over Omarchy's own are not linked there. |
+| Omarchy settings merges | `platforms/omarchy/settings.sh` (and the Bash layer `platforms/omarchy/bashrc`) | How `rebuild.sh` merges personal settings into Omarchy's own Ghostty, Claude Code, Herdr, Git and Bash files; `compat-check.sh` uses the same functions to report them, and `platforms/omarchy/verify.sh`'s `MERGED_ROWS` names them. Omarchy's own versions of those files, for the tests, are in `tests/omarchy-defaults/`. |
 | Human-readable inventory | `docs/inventory.md` | What's installed, how, one row per item |
 | Detailed command references | `docs/cheatsheets/*-cheatsheet.md` | Full usage, flags, examples, gotchas |
 | Orientation + links | `README.md` | Overview only — links to cheatsheets, no duplicated content |
@@ -161,7 +163,7 @@ When editing README, ask: "does this content already exist in a cheatsheet or in
 - Whether things are *actually* wired up on THIS machine right now (not just declared correctly)
 - GUI app presence and `/Applications` state (Nix can't verify sign-in state)
 - asdf runtime versions matching `.tool-versions` (asdf is deliberately outside Nix's management)
-- Git identity (still `bootstrap.sh`-driven, written directly to mutable `~/.gitconfig`; pager/merge/delta config is nix-managed via `programs.git` in `home.nix`, applied to `~/.config/git/config`)
+- Git identity (still `bootstrap.sh`-driven, written directly to mutable `~/.gitconfig`; pager/merge/delta config lives in `home/.config/git/delta.gitconfig`, read by `programs.git` in `home.nix` and applied to `~/.config/git/config`)
 - LinearMouse JSON content integrity (a write-back file, worth sanity-checking regardless of installer mechanism)
 
 Keep `verify.sh` in sync:

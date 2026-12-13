@@ -21,7 +21,7 @@ This check itself does not install, migrate, update or configure anything. On Li
 | Software | Every Mac declaration (Homebrew formulae and casks in `configuration.nix`, the native installers in `bootstrap.sh`, `home/npm-globals.txt`) and third-party skills (`home/agent-skills.txt`). On macOS: installed or missing. On Omarchy: installed, available in the local package index, an Omarchy alternative, missing, not applicable, or unknown, judged by the row's treatment (a pacman package, an agent, an AUR package, a mise tool, a recipe-built package or an npm global) |
 | Executables | For each command: which copy runs first on `PATH`, who owns it (Homebrew, a pacman package, npm, mise, asdf, `~/.local/bin`, Nix) and which other copies it hides |
 | Runtimes | The pins in `home/.tool-versions`: installed through asdf (Mac) or mise (Omarchy), and any mise config that declares a different version |
-| Links | Every link `home.nix` declares, plus, on Linux, Omarchy's shared `~/.agents/AGENTS.md`, the mise tools file (`~/.config/mise/conf.d/dotfiles.toml`) and the post-update hook (`~/.config/omarchy/hooks/post-update.d/dotfiles`): linked into this checkout, missing, linked elsewhere, or an unmanaged file in the way. Mac-only links (Baby Menu, LinearMouse, WezTerm, the Obsidian vault) are marked as such on Linux |
+| Links | Every link `home.nix` declares, plus, on Linux, Omarchy's shared `~/.agents/AGENTS.md`, the mise tools file (`~/.config/mise/conf.d/dotfiles.toml`), the post-update hook (`~/.config/omarchy/hooks/post-update.d/dotfiles`), `~/.config/git/config` and `~/.bashrc`: linked into this checkout, missing, linked elsewhere, or an unmanaged file in the way. Mac-only links (Baby Menu, LinearMouse, WezTerm, the Obsidian vault) are marked as such on Linux. On Linux, Ghostty, Herdr, Claude Code's `settings.json`, Git and Bash are merged into Omarchy's own files instead of linked: each is `ok` once `./rebuild.sh` would leave it as it is, compared with the same functions it writes with ([`platforms/omarchy/settings.sh`](../platforms/omarchy/settings.sh)), and Ghostty is `n/a` while it is not installed |
 
 Statuses: `ok`, `installed`, `available`, `alternative`, `missing`, `n/a`, `info`, `warn`, `shadowed`, `conflict`, `ambiguous`, `legacy`, `unknown`, `unverified`.
 
@@ -43,7 +43,7 @@ Exit code: `0` on macOS or a current Omarchy install; `2` when the edition is le
 ## What it never does
 
 - No network access, and no package index refresh: availability comes from the sync databases already on disk, read as they are, with their date shown.
-- No package manager, version manager, installer, `sudo`, `omarchy` command, plugin or shell startup file is run or sourced. It reads files directly (pacman's `desc` and `files` records, `pacman.conf`, mise TOML files, `package.json` files, link targets) and calls only `uname`, `getconf`, `sw_vers`, `sysctl` and `tar` (to list a sync database).
+- No package manager, version manager, installer, `sudo`, `omarchy` command, plugin or shell startup file is run or sourced. It reads files directly (pacman's `desc` and `files` records, `pacman.conf`, mise TOML files, `package.json` files, link targets) and calls only `uname`, `getconf`, `sw_vers`, `sysctl`, `tar` (to list a sync database) and, on Linux, `jq` (to compare Claude Code's settings with their merge).
 - No account data: sign-in state, tokens, Git identity and remotes are not read, except an old Omarchy checkout's remote to tell its kind.
 - Private details are redacted: the home folder prints as `~`, folders under it that are not dot-folders as `~/<private-path>`, this checkout as `<dotfiles>`, other users' homes as `/<user-home>`, and a fork's owner as `<other-owner>`. User, host and machine identifiers are never printed.
 
@@ -59,6 +59,6 @@ Fixtures simulate a machine. These need a real Omarchy boot and are not proven b
 - whether Omarchy's sync databases and file lists look exactly as modeled;
 - app launches, Docker access, ARM container images, browser integration, agent sign-in, and native code on 16 KiB pages.
 
-## Not in scope yet
+## What acts on the report
 
-The Omarchy setup installs, updates and links what `packages.tsv` and its own link list name (see the [Omarchy cheat sheet](cheatsheets/omarchy-cheatsheet.md)). Merging personal settings over Omarchy's own files (Ghostty, Neovim, Herdr, Claude Code's `settings.json`, Git, the shell) is not built yet; the check reports those links, and the Omarchy `verify.sh` lists them without failing on them.
+The Omarchy setup installs, updates, links and merges what `packages.tsv`, its own link list and its settings merges name (see the [Omarchy cheat sheet](cheatsheets/omarchy-cheatsheet.md)); the Omarchy `verify.sh` fails on any of those rows that is not `ok`.
