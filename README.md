@@ -173,7 +173,7 @@ git config --global pull.rebase true
 git config --global rebase.autoStash true
 ```
 
-Identity is deliberately kept out of home-manager: it lives in the mutable `~/.gitconfig`, so it can differ per machine. Shared settings (delta as the pager, `zdiff3` conflict style) are declared in `home.nix`'s `programs.git` and written to `~/.config/git/config`. Full recommended git config and a workflow reference are in [`docs/cheatsheets/git-cheatsheet.md`](docs/cheatsheets/git-cheatsheet.md).
+Identity is deliberately kept out of home-manager: it lives in the mutable `~/.gitconfig`, so it can differ per machine. Shared settings (delta as the pager, `zdiff3` conflict style) live in `home/.config/git/delta.gitconfig`, which `home.nix`'s `programs.git` reads and writes to `~/.config/git/config` (on Omarchy, that file includes it instead). Full recommended git config and a workflow reference are in [`docs/cheatsheets/git-cheatsheet.md`](docs/cheatsheets/git-cheatsheet.md).
 
 ### 3. Authenticate GitHub CLI
 
@@ -238,7 +238,7 @@ The defaults are chosen carefully, but if you want to customize:
 
 - **Ghostty theme:** edit `home/.config/ghostty/config`, change the `theme = ...` line. Preview options with `ghostty +list-themes`.
 - **Font:** Hack Nerd Font is the primary terminal font (Ghostty + WezTerm). JetBrains Mono and Fira Code Nerd Fonts are also installed (via `home.nix`'s `home.packages`) as alternatives — to switch, change `font-family` in `home/.config/ghostty/config` and `config.font` in `home/.config/wezterm/wezterm.lua` to `JetBrainsMono Nerd Font` or `FiraCode Nerd Font`. Both files are edit-in-place, so no rebuild is needed.
-- **Starship prompt:** edit `home.nix`'s `xdg.configFile."starship.toml"` block, then run `./rebuild.sh`.
+- **Starship prompt:** edit `home/.config/starship.toml`, then run `./rebuild.sh` on the Mac (Omarchy reads the file directly).
 - **Shell aliases:** edit `home.nix`'s `programs.zsh.shellAliases`, then run `./rebuild.sh`.
 
 The config files under `home/` (terminal, editor, herdr, LinearMouse, Baby Menu, Claude Code settings, agent instructions and skills) are edit-in-place — home-manager symlinks them into place (`mkOutOfStoreSymlink`), so edits take effect immediately, no rebuild needed. The manifests (`home/npm-globals.txt`, `home/agent-skills.txt`, `home/.tool-versions`) need their install step, and anything in `configuration.nix` or `home.nix` (packages, shell aliases, Starship settings, a new symlink) requires `./rebuild.sh` to apply.
@@ -272,12 +272,13 @@ This repo is meant to be forked and personalized. The files worth editing:
 | File | What it controls |
 |---|---|
 | `configuration.nix` | System defaults, and every Homebrew package: all CLI tools (`homebrew.brews`, including asdf + its build deps) and GUI apps (`homebrew.casks`). Run `./rebuild.sh` after editing. |
-| `home.nix` | Config only: zsh aliases/keybinds/plugins and shell init (`programs.zsh`), Starship prompt (`xdg.configFile."starship.toml"`), git config (`programs.git`), every dotfile symlink (`home.file`), plus fonts. Run `./rebuild.sh` after editing. |
+| `home.nix` | Config only: zsh aliases/keybinds/plugins and shell init (`programs.zsh`), the Starship prompt and git config read from their plain files below, every dotfile symlink (`home.file`), plus fonts. Run `./rebuild.sh` after editing. |
+| `home/.config/starship.toml`, `home/.config/git/delta.gitconfig`, `home/.config/shell/wtnew.sh` | Starship prompt, git's delta and conflict settings, and the `wtnew` shell function, shared with Omarchy. On the Mac `home.nix` reads them, so run `./rebuild.sh` after editing. |
 | `home/npm-globals.txt` | Global npm CLIs (e.g. `pi`, the `*-axi` agent CLIs). `./rebuild.sh` installs anything new; `./update.sh` upgrades unpinned ones. |
 | `home/agent-skills.txt` | Third-party agent skills installed with `npx skills` (e.g. `lavish`). `./rebuild.sh` installs anything new; `./update.sh` updates them all. |
 | `home/.tool-versions` | Language runtime versions. Edit and run `./bootstrap.sh` (registers asdf plugins + runs `asdf install`). |
 | `home/.config/wezterm/wezterm.lua` | WezTerm terminal appearance. Edit-in-place, no rebuild needed. |
-| `home/.config/ghostty/config` | Ghostty terminal appearance and keybindings. Edit-in-place, no rebuild needed. Reload in-app with `Cmd+Shift+,`. |
+| `home/.config/ghostty/config`, `shared.conf` | Ghostty terminal: `config` holds the Mac-only settings (font, theme, titlebar, splits, quick terminal, auto-update) and loads `shared.conf`, the settings Omarchy's Ghostty loads too. Edit-in-place, no rebuild needed. Reload in-app with `Cmd+Shift+,`. |
 | `home/.config/nvim/` | Neovim config (lazy.nvim plugin specs under `lua/plugins/`). Edit-in-place, no rebuild needed. |
 | `home/.config/herdr/config.toml` | herdr (terminal agent multiplexer) keybindings. Edit-in-place, no rebuild needed. |
 | `home/.config/linearmouse/linearmouse.json` | Mouse settings (side buttons, scroll direction, acceleration). Edit via the LinearMouse GUI; changes write back to the file automatically. |
@@ -392,7 +393,7 @@ Accessibility permission not granted. Go to System Settings > Privacy & Security
 
 ### SSH session looks broken (vim / less render incorrectly)
 
-The remote host doesn't have Ghostty's terminfo. Your `home/.config/ghostty/config` already sets `term = xterm-256color` to avoid this, but if you removed that line, re-add it.
+The remote host doesn't have Ghostty's terminfo. Your `home/.config/ghostty/shared.conf` (loaded by `config`) already sets `term = xterm-256color` to avoid this, but if you removed that line, re-add it.
 
 ### asdf says "No version is set for command X"
 
@@ -494,17 +495,22 @@ dotfiles/
 │   ├── .baby-menu/            # Baby Menu extensions + preferences + agents.json
 │   └── .config/
 │       ├── wezterm/wezterm.lua
-│       ├── ghostty/config
+│       ├── ghostty/           # config (Mac-only) + shared.conf (shared with Omarchy)
+│       ├── starship.toml      # Starship prompt (Mac and Omarchy)
+│       ├── git/delta.gitconfig  # delta pager and zdiff3 settings (Mac and Omarchy)
+│       ├── shell/wtnew.sh     # wtnew, sourced by zsh on the Mac and Bash on Omarchy
 │       ├── nvim/              # lazy.nvim config: init.lua, lua/{vim_config,keys,plugin}.lua, lua/plugins/
 │       ├── herdr/config.toml
 │       └── linearmouse/linearmouse.json
 ├── platforms/omarchy/         # what bootstrap/rebuild/update/verify.sh run on Linux (docs/cheatsheets/omarchy-cheatsheet.md)
 │   ├── packages.tsv           # Omarchy treatment of each Mac declaration (read by compat-check.sh and rebuild.sh)
 │   ├── bootstrap.sh, rebuild.sh, update.sh, verify.sh, lib.sh
+│   ├── settings.sh            # how rebuild.sh merges personal settings over Omarchy's own files
+│   ├── bashrc                 # the personal Bash layer ~/.bashrc sources on Omarchy
 │   ├── post-update.sh         # hook omarchy update runs: npm globals, agent skills, Infinitary alpha
 │   ├── infinitary-alpha.sh    # Infinitary alpha from its published Arch recipe, SHA-256 checked
 │   └── mise.toml              # mise tools Omarchy installs at latest (the add-mise rows)
-├── tests/                     # fixture tests: compat-check.test.sh, omarchy-setup.test.sh, shared fixtures.sh
+├── tests/                     # fixture tests: compat-check.test.sh, omarchy-setup.test.sh, shared fixtures.sh, omarchy-defaults/
 └── docs/
     ├── inventory.md           # full list of installed apps, tools, and runtimes
     ├── compat-check.md        # what compat-check.sh reports, and its limits

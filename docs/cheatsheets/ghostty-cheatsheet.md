@@ -400,7 +400,7 @@ Do this once per remote you care about.
 
 ### Commit your config to dotfiles
 
-`~/.config/ghostty/config` is plain text. Version it. In this repo it's at `home/.config/ghostty/config`, symlinked into place by `home.nix` (`mkOutOfStoreSymlink`) — edits there take effect immediately, no rebuild needed.
+`~/.config/ghostty/config` is plain text. Version it. In this repo it's at `home/.config/ghostty/config`, symlinked into place by `home.nix` (`mkOutOfStoreSymlink`) — edits there take effect immediately, no rebuild needed. That file holds the Mac-only settings and ends with `config-file = shared.conf`, which loads `home/.config/ghostty/shared.conf` after it; Omarchy's own Ghostty config loads the same file last (see the [Omarchy cheat sheet](omarchy-cheatsheet.md#personal-settings-over-omarchys)).
 
 ### Keep the config minimal
 

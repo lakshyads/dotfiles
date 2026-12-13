@@ -5,7 +5,11 @@
 # Omarchy's own commands install what platforms/omarchy/packages.tsv asks
 # for, the compat-check gate stops a legacy or ambiguous edition before any
 # change, a second run and a dry run change nothing, and the Mac never reaches
-# the Omarchy scripts.
+# the Omarchy scripts. And, from the same plan's settings part: the personal
+# settings are merged over Omarchy's own files (Ghostty, Claude Code, Herdr,
+# Git, Bash), Omarchy's agent rules file and LazyVim folder give way to links
+# into the checkout, each Omarchy file is backed up once before its first
+# change, and the merges are made again on every rebuild.
 #
 # Each scenario builds a throwaway Omarchy 4.6.1 machine (tests/fixtures.sh)
 # and runs the real scripts of this checkout with a PATH holding only
@@ -190,6 +194,7 @@ omarchy_fresh() {
   # Omarchy links its own skills into each agent's folder; they must stay.
   mkdir -p "$FHOME/.agents/skills"
   ln -s /usr/share/omarchy/default/agents/skills/omarchy "$FHOME/.agents/skills/omarchy"
+  omarchy_settings_files
 }
 
 # publish_alpha <version> [recipe bytes] [sha override] [url override]: the
@@ -227,6 +232,8 @@ EOF
 
 # ── Running and asserting ─────────────────────────────────────────────────────
 
+# The files Omarchy owns under /usr/share/omarchy, which nothing may change.
+omarchy_share() { (cd "$ROOT" && find usr/share/omarchy -print 2>/dev/null | LC_ALL=C sort; find usr/share/omarchy -type f -exec cksum {} + 2>/dev/null) | cksum; }
 snapshot() { (cd "$F" && find root home -print | LC_ALL=C sort; find root home -type f -exec cksum {} + | LC_ALL=C sort; find root home -type l -exec readlink {} + | LC_ALL=C sort) | cksum; }
 repo_state() { (cd "$REPO" && find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | xargs cksum) | cksum; }
 
@@ -251,6 +258,28 @@ expect_no_calls() { [[ ! -s "$F/calls.log" ]] && ok || bad "expected no calls, g
 expect_out() { grep -qF -- "$1" "$F/out.txt" && ok || bad "output lacks '$1': $(tail -n 8 "$F/out.txt" | tr '\n' '|')"; }
 expect_link() {  # path-under-home target
   [[ -L "$FHOME/$1" && "$(readlink "$FHOME/$1")" == "$2" ]] && ok || bad "~/$1 is not a link to $2"
+}
+# same <file> <file>: identical bytes. cmp is not in Arch's base install.
+same() { [[ -f "$1" && -f "$2" && "$(cksum <"$1")" == "$(cksum <"$2")" ]]; }
+# expect_backup <path-under-home> <Omarchy default it must equal>: the one
+# backup of Omarchy's file, exactly as Omarchy shipped it.
+expect_backup() {
+  same "$FHOME/$1.omarchy-default" "$2" && ok || bad "~/$1.omarchy-default is not Omarchy's original"
+}
+expect_json() {  # path-under-home jq-filter expected-compact-output
+  local got; got="$(jq -c "$2" "$FHOME/$1" 2>&1)"
+  [[ "$got" == "$3" ]] && ok || bad "~/$1 $2 is $got, expected $3"
+}
+# toml_get <file> <table> <key>: the raw value of one key, as written.
+toml_get() {
+  awk -v t="$2" -v k="$3" '
+    /^[ \t]*\[/ { cur = $0; sub(/^[ \t]*\[/, "", cur); sub(/\].*/, "", cur); next }
+    cur == t && $0 ~ "^[ \t]*" k "[ \t]*=" { v = $0; sub(/^[^=]*=[ \t]*/, "", v); sub(/[ \t]+#.*/, "", v); print v; exit }
+  ' "$1"
+}
+expect_toml() {  # path-under-home table key value
+  local got; got="$(toml_get "$FHOME/$1" "$2" "$3")"
+  [[ "$got" == "$4" ]] && ok || bad "~/$1 [$2] $3 is '$got', expected '$4'"
 }
 
 # What a fresh rebuild must call, worked out from packages.tsv and the lists.
@@ -292,14 +321,31 @@ expect_out "would run: omarchy default editor nvim"
 expect_out "would link ~/.tool-versions to ~/.dotfiles/home/.tool-versions"
 expect_out "would link ~/.dotfiles"
 expect_out "Install Infinitary alpha"
+expect_out "would move ~/.config/nvim to ~/.config/nvim-lazyvim and link it to ~/.dotfiles/home/.config/nvim"
+expect_out "would replace Omarchy's empty ~/.agents/AGENTS.md with a link to ~/.dotfiles/home/AGENTS.md"
+for f in "~/.claude/settings.json" "~/.config/herdr/config.toml" "~/.config/git/config" "~/.bashrc"; do
+  expect_out "would merge the personal settings into $f"
+done
 expect_out "nothing was run or changed"
 
+# Before any rebuild, verify fails on each Omarchy file still without the
+# personal settings, and on Omarchy's own nvim folder and agent rules file.
+run "$CHECKOUT/verify.sh"
+expect_exit 1
+for f in "~/.claude/settings.json" "~/.config/herdr" "~/.config/git/config" "~/.bashrc" "~/.config/nvim" "~/.agents/AGENTS.md"; do
+  expect_out "✗  $f: missing"
+done
+
 # Fresh Omarchy: the full set of calls, in order, then every owned link, with
-# a real file in the way moved aside and Omarchy's own skill link left alone.
+# a real file in the way moved aside and Omarchy's own skill link left alone,
+# then each personal settings merge over Omarchy's own file.
 fixture rebuild-fresh
 omarchy_fresh; publish_alpha "$ALPHA"
 mkdir -p "$FHOME/.claude"; printf '#!/bin/sh\necho mine\n' >"$FHOME/.claude/statusline-command.sh"
+# Omarchy points Claude Code's rules at its shared file when it installs Claude.
+ln -s "$FHOME/.agents/AGENTS.md" "$FHOME/.claude/CLAUDE.md"
 repo_before="$(repo_state)"
+share_before="$(omarchy_share)"
 run "$CHECKOUT/rebuild.sh"
 expect_exit 0
 expect_calls "${FRESH_CALLS[@]}"
@@ -319,6 +365,70 @@ backup="$(find "$FHOME/.claude" -name 'statusline-command.sh.backup-*' | head -n
 [[ -n "$backup" ]] && grep -q 'echo mine' "$backup" && ok || bad "the real status line file was not kept as a backup"
 [[ "$(cat "$FHOME/.local/state/dotfiles/infinitary-alpha.sha256" 2>/dev/null)" == *" $ALPHA" ]] && ok || bad "installed alpha version not recorded"
 [[ "$(repo_state)" == "$repo_before" ]] && ok || bad "the checkout changed"
+[[ "$(omarchy_share)" == "$share_before" ]] && ok || bad "something under /usr/share/omarchy changed"
+
+D="$REPO/tests/omarchy-defaults"
+# Ghostty, installed by this run: Omarchy's config unchanged up to its end,
+# then one line loading the shared settings, after Omarchy's theme include.
+[[ "$(head -c "$(wc -c <"$D/ghostty/config")" "$FHOME/.config/ghostty/config" | cksum)" == "$(cksum <"$D/ghostty/config")" ]] && ok || bad "Omarchy's Ghostty settings changed"
+[[ "$(tail -n 1 "$FHOME/.config/ghostty/config")" == 'config-file = ?"~/.dotfiles/home/.config/ghostty/shared.conf"' ]] && ok || bad "Ghostty does not load the shared settings last"
+expect_backup .config/ghostty/config "$D/ghostty/config"
+grep -q 'macos-titlebar-style\|toggle_quick_terminal\|cmd+d\|auto-update' "$REPO/home/.config/ghostty/shared.conf" && bad "a Mac-only Ghostty setting is in the shared file" || ok
+
+# Claude Code: the repo's keys, Omarchy's theme, both sides' hooks, no update channel.
+expect_json .claude/settings.json '.theme' '"custom:omarchy"'
+expect_json .claude/settings.json '.model' '"opus"'
+expect_json .claude/settings.json '.statusLine.command' '"bash ~/.claude/statusline-command.sh"'
+expect_json .claude/settings.json 'has("autoUpdatesChannel")' 'false'
+expect_json .claude/settings.json '[.hooks.SessionStart[].hooks[].command]' '["herdr integration hook claude session-start","gh-axi","chrome-devtools-axi","lavish-axi"]'
+expect_json .claude/settings.json '[.hooks.Stop[].hooks[].command]' '["herdr integration hook claude stop"]'
+[[ -f "$FHOME/.claude/settings.json" && ! -L "$FHOME/.claude/settings.json" ]] && ok || bad "~/.claude/settings.json is not a real file"
+expect_backup .claude/settings.json "$D/claude-settings.json"
+
+# Herdr: the repo's keys only, other tables merged, Omarchy's two kept values.
+expect_toml .config/herdr/config.toml keys prefix '"ctrl+b"'
+expect_toml .config/herdr/config.toml keys focus_pane_left '"prefix+h"'
+grep -q 'ctrl+space\|resize_mode' "$FHOME/.config/herdr/config.toml" && bad "Omarchy's Herdr keys are still there" || ok
+expect_toml .config/herdr/config.toml update version_check false
+expect_toml .config/herdr/config.toml theme name '"terminal"'
+expect_toml .config/herdr/config.toml theme auto_switch false
+expect_toml .config/herdr/config.toml ui accent '"blue"'
+expect_toml .config/herdr/config.toml ui show_agent_labels_on_pane_borders true
+expect_toml .config/herdr/config.toml ui.toast delivery '"system"'
+expect_toml .config/herdr/config.toml experimental pane_history true
+expect_toml .config/herdr/config.toml "" onboarding false
+expect_backup .config/herdr/config.toml "$D/herdr/config.toml"
+
+# Git: Omarchy's settings and the include, read by real git; identity untouched.
+real_git="$(type -P git)"
+[[ "$(HOME="$FHOME" "$real_git" -C "$F" config --file "$FHOME/.config/git/config" --includes --get core.pager)" == delta ]] && ok || bad "git does not read delta as the pager through the include"
+[[ "$(HOME="$FHOME" "$real_git" -C "$F" config --file "$FHOME/.config/git/config" --includes --get pull.rebase)" == true ]] && ok || bad "Omarchy's git settings were lost"
+[[ ! -e "$FHOME/.gitconfig" ]] && ok || bad "rebuild wrote ~/.gitconfig"
+expect_backup .config/git/config "$D/git/config"
+
+# Bash: one source line at the end of Omarchy's ~/.bashrc, and the aliases
+# generated from home.nix.
+[[ "$(grep -c 'platforms/omarchy/bashrc' "$FHOME/.bashrc")" == 1 ]] && ok || bad "~/.bashrc does not have exactly one source line"
+[[ "$(tail -n 1 "$FHOME/.bashrc")" == '[[ -r ~/.dotfiles/platforms/omarchy/bashrc ]] && source ~/.dotfiles/platforms/omarchy/bashrc' ]] && ok || bad "the source line is not last in ~/.bashrc"
+expect_backup .bashrc "$D/bashrc"
+grep -qxF "alias -- ll='eza -lah --git --icons'" "$FHOME/.local/state/dotfiles/aliases.bash" && ok || bad "home.nix's ll alias was not generated"
+grep -qxF "alias -- reload='exec bash'" "$FHOME/.local/state/dotfiles/aliases.bash" && ok || bad "reload does not restart Bash"
+# An interactive Bash started as a terminal starts it, without Omarchy's own
+# rc (not in this fixture), gets the layer.
+probe="$(env -i HOME="$FHOME" PATH="$TOOLS" TERM=dumb "$TEST_BASH" -i -c 'alias ll; alias gs; declare -F wtnew; echo "npm=$NPM_CONFIG_PREFIX"; echo "hooks=$CLAUDE_CODE_ENABLE_FUNCTION_HOOKS"; echo "starship=$STARSHIP_CONFIG"; echo "fzf=$FZF_CTRL_T_OPTS"; echo "path=$PATH"' 2>/dev/null)"
+for want in "alias ll='eza -lah --git --icons'" "alias gs='git status'" "wtnew" "npm=$FHOME/.local/share/npm-global" "hooks=1" \
+            "starship=$FHOME/.dotfiles/home/.config/starship.toml" "fzf=--preview 'bat -n --color=always --line-range :500 {}'"; do
+  grep -qxF -- "$want" <<<"$probe" && ok || bad "interactive Bash lacks: $want (got: $(tr '\n' '|' <<<"$probe"))"
+done
+grep -q "^path=$FHOME/.local/share/npm-global/bin:" <<<"$probe" && ok || bad "the npm prefix is not first on PATH: $(grep '^path=' <<<"$probe")"
+
+# Agent rules: Omarchy's header-only file replaced by a link, nothing to back up.
+expect_link .agents/AGENTS.md "$FHOME/.dotfiles/home/AGENTS.md"
+[[ -z "$(find "$FHOME/.agents" -maxdepth 1 -name 'AGENTS.md.*')" ]] && ok || bad "a header-only rules file was backed up"
+
+# Neovim: Omarchy's LazyVim folder moved whole, the repo config linked.
+expect_link .config/nvim "$FHOME/.dotfiles/home/.config/nvim"
+[[ "$(cat "$FHOME/.config/nvim-lazyvim/init.lua")" == 'require("config.lazy")' ]] && ok || bad "LazyVim was not kept as ~/.config/nvim-lazyvim"
 
 # The same machine, run again: nothing to call, nothing to change.
 before="$(snapshot)"
@@ -328,13 +438,40 @@ expect_no_calls
 [[ "$(snapshot)" == "$before" ]] && ok || bad "the second run changed the fixture"
 expect_out "Nothing to do"
 
-# verify after the complete setup passes, without failing on the settings
-# links a later step merges (~/.config/nvim and the rest are still missing).
+# verify after the complete setup passes, each merged file counted as merged.
 run "$CHECKOUT/verify.sh"
 expect_exit 0
 expect_no_calls
 expect_out "0 failed"
-expect_out "~/.config/nvim: missing"
+for f in "~/.config/ghostty" "~/.config/herdr" "~/.claude/settings.json" "~/.config/git/config" "~/.bashrc"; do
+  expect_out "✓  $f: merged"
+done
+expect_out "✓  ~/.config/nvim: links into the checkout"
+expect_out "✓  ~/.agents/AGENTS.md: links into the checkout"
+# Claude Code's rules link, which Omarchy made, now reaches home/AGENTS.md.
+run "$CHECKOUT/compat-check.sh" --tsv
+expect_out "Links${TAB}~/.claude/CLAUDE.md${TAB}ok${TAB}links into the checkout (<dotfiles>/home/AGENTS.md)"
+
+# Omarchy writes to its files again: its theme sync sets another Claude theme
+# (with jq and mv, as omarchy-theme-set-claude does), a model key is removed
+# by hand, and omarchy-reinstall-configs puts back its default Herdr config.
+# The next rebuild merges again: Omarchy's new theme stays, the repo's model
+# and keys return, and the one backup from the first change is not replaced.
+jq '.theme = "custom:omarchy-next" | del(.model)' "$FHOME/.claude/settings.json" >"$F/s.json" && mv "$F/s.json" "$FHOME/.claude/settings.json"
+cp "$REPO/tests/omarchy-defaults/herdr/config.toml" "$FHOME/.config/herdr/config.toml"
+backups_before="$(cd "$FHOME" && find . -name '*.omarchy-default' -exec cksum {} + | LC_ALL=C sort)"
+run "$CHECKOUT/rebuild.sh"
+expect_exit 0
+expect_no_calls
+expect_json .claude/settings.json '.theme' '"custom:omarchy-next"'
+expect_json .claude/settings.json '.model' '"opus"'
+expect_toml .config/herdr/config.toml keys prefix '"ctrl+b"'
+grep -q 'ctrl+space' "$FHOME/.config/herdr/config.toml" && bad "Omarchy's Herdr prefix came back" || ok
+[[ "$(cd "$FHOME" && find . -name '*.omarchy-default' -exec cksum {} + | LC_ALL=C sort)" == "$backups_before" ]] && ok || bad "a backup was added or replaced"
+before="$(snapshot)"
+run "$CHECKOUT/rebuild.sh"
+expect_no_calls
+[[ "$(snapshot)" == "$before" ]] && ok || bad "a run after the re-merge changed the fixture"
 
 # Then a missing owned package, a conflicting copy in front of Omarchy's and a
 # shadowed command each fail it.
@@ -457,6 +594,20 @@ expect_out "$missing_decl: not in the local package index, so not added"
 run "$CHECKOUT/verify.sh"
 expect_exit 1
 expect_out "$missing_decl: unknown"
+
+# Rules someone wrote in ~/.agents/AGENTS.md are kept as a backup before the
+# link replaces the file; Ghostty, when not installed, gets no merge.
+fixture rebuild-own-rules
+omarchy_fresh; publish_alpha "$ALPHA"
+printf '# My rules\nAlways run the tests.\n' >"$FHOME/.agents/AGENTS.md"
+entries=(); while IFS="$TAB" read -r _ _ _ _ p _; do [[ "$p" == ghostty ]] || entries+=("${p%%|*}-1.0-1"); done < <(map_rows add-pacman; map_rows add-agent)
+rm -rf "$F/syncwork/extra"; syncdb extra "${entries[@]}"
+run "$CHECKOUT/rebuild.sh"
+expect_link .agents/AGENTS.md "$FHOME/.dotfiles/home/AGENTS.md"
+backup="$(find "$FHOME/.agents" -maxdepth 1 -name 'AGENTS.md.backup-*' | head -n1)"
+[[ -n "$backup" ]] && grep -q 'Always run the tests.' "$backup" && ok || bad "the personal rules were not kept as a backup"
+same "$FHOME/.config/ghostty/config" "$REPO/tests/omarchy-defaults/ghostty/config" && ok || bad "Ghostty's config changed without Ghostty installed"
+[[ ! -e "$FHOME/.config/ghostty/config.omarchy-default" ]] && ok || bad "Ghostty's config was backed up without a change"
 
 # On macOS the four commands never reach platforms/omarchy: a copy of the
 # checkout whose Omarchy scripts are tripwires runs each Mac command.

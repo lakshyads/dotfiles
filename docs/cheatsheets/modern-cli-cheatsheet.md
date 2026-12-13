@@ -468,9 +468,9 @@ Delta is a pager for git diffs. Once configured, every `git diff`, `git log -p`,
 
 ### Setup
 
-Declared in `home.nix`'s `programs.git.settings` (home-manager) and applied via `./rebuild.sh` — no manual steps needed. Personal identity (`user.name`/`user.email`/`init.defaultBranch`) stays separate: it's prompted for and written directly to `~/.gitconfig` by `bootstrap.sh`. The pager/merge config below is written by home-manager to `~/.config/git/config` (XDG path), which git reads and merges alongside `~/.gitconfig` automatically — no `include.path` wiring needed.
+Declared in `home/.config/git/delta.gitconfig`, which `home.nix`'s `programs.git.settings` reads (home-manager), and applied via `./rebuild.sh` — no manual steps needed. On Omarchy, `./rebuild.sh` adds an `[include]` of the same file to Omarchy's `~/.config/git/config`. Personal identity (`user.name`/`user.email`/`init.defaultBranch`) stays separate: it's prompted for and written directly to `~/.gitconfig` by `bootstrap.sh`. The pager/merge config below is written by home-manager to `~/.config/git/config` (XDG path), which git reads and merges alongside `~/.gitconfig` automatically — no `include.path` wiring needed.
 
-To apply manually on an existing machine, add the equivalent block to `home.nix`'s `programs.git.settings` and run `./rebuild.sh`.
+To change it, edit `home/.config/git/delta.gitconfig` (keep it valid TOML too: quote every string) and run `./rebuild.sh`.
 
 Config applied (generated at `~/.config/git/config`):
 

@@ -81,8 +81,67 @@ section "Links"
 while IFS="$TAB" read -r rel target; do
   link_ok "$HOME/$rel" "$target" && continue
   ACTIONS=$((ACTIONS+1))
+  if [[ "$rel" == .config/nvim ]] && lazyvim_aside_pending; then
+    if [[ -n "$DRY" ]]; then
+      info "would move ~/.config/nvim to ~/.config/nvim-lazyvim and link it to ${target/#"$HOME"/\~}"
+      continue
+    fi
+    mv "$HOME/.config/nvim" "$HOME/.config/nvim-lazyvim" || { warn "could not move ~/.config/nvim aside"; STATUS=1; continue; }
+    warn "moved Omarchy's LazyVim config to ~/.config/nvim-lazyvim"
+  elif [[ "$rel" == .agents/AGENTS.md ]] && rules_file_blank "$HOME/$rel"; then
+    if [[ -n "$DRY" ]]; then
+      info "would replace Omarchy's empty ~/$rel with a link to ${target/#"$HOME"/\~}"
+      continue
+    fi
+    rm "$HOME/$rel" || { warn "could not replace ~/$rel"; STATUS=1; continue; }
+  fi
   link_file "$HOME/$rel" "$target" "$DRY" || STATUS=1
 done < <(owned_links)
+
+section "Settings"
+# Packages this run added, such as Ghostty, count from here on.
+[[ -z "$DRY" ]] && (( ACTIONS > 0 )) && gate
+# shellcheck source=platforms/omarchy/settings.sh
+source "$DOTFILES_DIR/platforms/omarchy/settings.sh"
+
+# merge <file> <backup: yes|no> <command> [args...]: makes the file what the
+# command prints. Unchanged files are not touched. Before the first change to
+# a file Omarchy made, its content is kept once as <file>.omarchy-default,
+# which later runs never overwrite.
+merge() {
+  local file="$1" backup="$2" tmp; shift 2
+  local shown="${file/#"$HOME"/\~}"
+  tmp="$(mktemp)" || { warn "$shown: no temporary file"; STATUS=1; return; }
+  if ! "$@" >"$tmp"; then
+    warn "$shown: could not merge; left as it is"; STATUS=1; rm -f "$tmp"; return
+  fi
+  if [[ -f "$file" && "$(cksum <"$tmp")" == "$(cksum <"$file")" ]]; then rm -f "$tmp"; return; fi
+  ACTIONS=$((ACTIONS+1))
+  if [[ -n "$DRY" ]]; then info "would merge the personal settings into $shown"; rm -f "$tmp"; return; fi
+  if [[ "$backup" == yes && -e "$file" && ! -e "$file.omarchy-default" ]]; then
+    if ! cp -p "$file" "$file.omarchy-default"; then
+      warn "$shown: could not keep Omarchy's copy; left as it is"; STATUS=1; rm -f "$tmp"; return
+    fi
+    info "kept Omarchy's $shown as $(basename "$file").omarchy-default"
+  fi
+  # Written beside the file and moved over it, so a failure leaves the old one.
+  if mkdir -p "$(dirname "$file")" && cp "$tmp" "$file.dotfiles-new" && mv -f "$file.dotfiles-new" "$file"; then
+    done_ "merged the personal settings into $shown"
+  else
+    warn "$shown: could not write"; STATUS=1; rm -f "$file.dotfiles-new"
+  fi
+  rm -f "$tmp"
+}
+live_or_empty() { if [[ -f "$1" ]]; then printf '%s' "$1"; else printf /dev/null; fi; }
+
+if software_installed ghostty; then
+  merge "$HOME/.config/ghostty/config" yes settings_append "$HOME/.config/ghostty/config" "$SETTINGS_GHOSTTY_BLOCK"
+fi
+merge "$HOME/.claude/settings.json" yes settings_claude "$HOME/.claude/settings.json" "$DOTFILES_DIR/home/.claude/settings.json"
+merge "$HOME/.config/herdr/config.toml" yes settings_herdr "$(live_or_empty "$HOME/.config/herdr/config.toml")" "$DOTFILES_DIR/home/.config/herdr/config.toml"
+merge "$HOME/.config/git/config" yes settings_append "$HOME/.config/git/config" "$SETTINGS_GIT_BLOCK"
+merge "$HOME/.bashrc" yes settings_append "$HOME/.bashrc" "$SETTINGS_BASHRC_BLOCK"
+merge "$SETTINGS_ALIASES" no settings_aliases "$DOTFILES_DIR/home.nix"
 
 section "Runtimes and mise tools"
 # ~/.tool-versions holds the pins and conf.d/dotfiles.toml the add-mise tools;

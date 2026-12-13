@@ -117,3 +117,18 @@ npm_global() {  # name version
   mkdir -p "$d"
   printf '{\n  "name": "%s",\n  "version": "%s"\n}\n' "$1" "$2" >"$d/package.json"
 }
+
+# Omarchy's own copies of the files the personal settings are merged into, as
+# a new Omarchy 4.6.1 user has them (see tests/omarchy-defaults/README.md),
+# plus its LazyVim folder and the header-only shared agent rules file it writes.
+omarchy_settings_files() {
+  local d="$REPO/tests/omarchy-defaults"
+  mkdir -p "$FHOME/.config/ghostty" "$FHOME/.config/herdr" "$FHOME/.config/git" "$FHOME/.config/nvim/lua" "$FHOME/.agents" "$FHOME/.claude"
+  cp "$d/ghostty/config" "$FHOME/.config/ghostty/config"
+  cp "$d/herdr/config.toml" "$FHOME/.config/herdr/config.toml"
+  cp "$d/git/config" "$FHOME/.config/git/config"
+  cp "$d/bashrc" "$FHOME/.bashrc"
+  cp "$d/claude-settings.json" "$FHOME/.claude/settings.json"
+  printf 'require("config.lazy")\n' >"$FHOME/.config/nvim/init.lua"
+  printf '%s\n' "<!-- Your instructions for every coding agent. Omarchy links this file into each agent harness (Claude Code, Codex, Pi, OpenCode, and the rest), so what you write here applies to all of them. -->" >"$FHOME/.agents/AGENTS.md"
+}
