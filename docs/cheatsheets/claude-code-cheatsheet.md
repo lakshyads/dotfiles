@@ -36,7 +36,7 @@ Official docs: <https://code.claude.com/docs>
 
 ## Installation & Authentication
 
-Claude Code uses Anthropic's native installer (`curl -fsSL https://claude.ai/install.sh | bash`), run by `bootstrap.sh` into `~/.local/bin/claude` — not the Homebrew cask (the `claude` cask in `configuration.nix` is the desktop app). It auto-updates in the background on the channel set by `autoUpdatesChannel` in `home/.claude/settings.json` (`"latest"` or `"stable"`); `./update.sh` also runs `claude update`. Basic management:
+Claude Code uses Anthropic's native installer (`curl -fsSL https://claude.ai/install.sh | bash`), run by `bootstrap.sh` into `~/.local/bin/claude` — not the Homebrew cask (the `claude` cask in `configuration.nix` is the desktop app). It auto-updates in the background on the channel set by `autoUpdatesChannel` in `home/.claude/settings.json` (`"latest"` or `"stable"`); `./update.sh` also runs `claude update`. On Omarchy, `./rebuild.sh` installs it with `omarchy install ai cli claude` instead, `omarchy update` keeps it current, and `home/.claude/settings.json` is merged into Omarchy's own `~/.claude/settings.json` without `autoUpdatesChannel` — see the [Omarchy cheat sheet](omarchy-cheatsheet.md). Basic management:
 
 ```bash
 claude doctor              # verify installation health

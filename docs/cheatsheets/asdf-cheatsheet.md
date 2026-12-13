@@ -4,6 +4,7 @@ tag:
   - topic/package-management
 related:
   - "[[homebrew-cheatsheet]]"
+  - "[[omarchy-cheatsheet]]"
   - "[[nix-cheatsheet]]"
   - "[[git-cheatsheet]]"
 ---
@@ -13,6 +14,8 @@ related:
 A reference for the day-to-day and the "I set this up months ago and now I need to remember how" moments. Targets asdf `0.16+` (the Go rewrite); older `source asdf.sh` syntax is deprecated and not covered here.
 
 Official docs: <https://asdf-vm.com>
+
+In this repo the global pins are `home/.tool-versions`, linked to `~/.tool-versions`. asdf manages them on the Mac only; on Omarchy, mise reads the same file — see the [Omarchy cheat sheet](omarchy-cheatsheet.md#who-installs-what).
 
 ---
 

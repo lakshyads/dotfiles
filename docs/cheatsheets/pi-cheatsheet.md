@@ -205,6 +205,7 @@ herdr agent start pi --cwd ~/proj --split right -- pi
 
 - **No permission prompts by default** — treat the sandbox (or your own confirmation extension) as the safety layer.
 - Project `.pi/` and project `.agents/skills` require a trust decision (`/trust`, `-a`, or `defaultProjectTrust` in settings).
+- On Omarchy, Pi comes from Omarchy's own package and `npm-globals.sh` skips its npm entry there — see the [Omarchy cheat sheet](omarchy-cheatsheet.md).
 - Pi runs on whatever `node` asdf resolves in the current directory (needs Node >= 22.19). A project whose `.tool-versions` pins an older Node will break `pi` there.
 - If Pi is pinned in `home/npm-globals.txt`, `pi update --self` moves it off the pin; `./npm-globals.sh` (or `./rebuild.sh`) puts it back.
 - Opt out of install telemetry: `PI_TELEMETRY=0` or `enableInstallTelemetry: false` in `~/.pi/agent/settings.json`.

@@ -5,8 +5,10 @@
 > - Global npm CLIs: `home/npm-globals.txt` (installed by `./npm-globals.sh`)
 > - Third-party agent skills: `home/agent-skills.txt` (installed by `./agent-skills.sh`)
 > - Config only (zsh, Starship prompt, git config, symlinks) plus fonts and zsh completions: `home.nix`
-> - Language runtime versions: `.tool-versions`
+> - Language runtime versions: `home/.tool-versions`
 > - Self-updating native installers (Claude Code `claude`, Cursor `agent`): `bootstrap.sh`
+>
+> - How each entry is treated on Omarchy (included, an alternative, or which Omarchy command installs it): `platforms/omarchy/packages.tsv` — see the [Omarchy cheat sheet](cheatsheets/omarchy-cheatsheet.md)
 >
 > Update this file whenever any of the above change.
 
@@ -198,7 +200,7 @@ Installed via `home.nix`'s `home.packages` (Nix nerd-fonts derivations), not Hom
 
 ## Language Runtimes
 
-Managed by **asdf**. Versions are declared in **`.tool-versions`** — that is the only source of truth for version numbers. Edit that file and run `./bootstrap.sh` (or `asdf install` directly) to add or change a version. Deliberately kept outside Nix's management — see README's Design Decisions for why.
+Managed by **asdf** on the Mac and by **mise** on Omarchy. Versions are declared in **`home/.tool-versions`** — that is the only source of truth for version numbers. Edit that file and run `./bootstrap.sh` (or `asdf install` directly) to add or change a version; on Omarchy, run `./rebuild.sh`. Deliberately kept outside Nix's management — see README's Design Decisions for why.
 
 | Language | `.tool-versions` key |
 |----------|----------------------|

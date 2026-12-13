@@ -62,7 +62,7 @@ Never duplicate these. Every other place must link, not repeat.
 | Zsh plugins, aliases, keybinds | `home.nix`'s `programs.zsh` block | Antidote is retired — native home-manager zsh plugin toggles replace it. There is no more standalone plugin-list file. On Omarchy, `rebuild.sh` generates Bash aliases from `shellAliases`, so aliases stay here only. |
 | Settings shared by the Mac and Omarchy | `home/.config/starship.toml`, `home/.config/git/delta.gitconfig`, `home/.config/shell/wtnew.sh`, `home/.config/ghostty/shared.conf` | Plain files: `home.nix` reads the first three on the Mac (`builtins.fromTOML`, `builtins.readFile`), Ghostty's Mac `config` loads the fourth, and Omarchy uses them directly. `delta.gitconfig` must stay valid as both git config and TOML. Mac-only Ghostty settings stay in `home/.config/ghostty/config`. |
 | Dotfile symlink targets | `home.nix`'s `home.file` / `mkOutOfStoreSymlink` entries | Every path under `~` that should point back into this repo |
-| Language runtime versions | `.tool-versions` | Version numbers only — never written in docs. Runtimes stay asdf-managed by design (not Nix-managed) — see README's Design Decisions. |
+| Language runtime versions | `home/.tool-versions` (linked to `~/.tool-versions`) | Version numbers only — never written in docs. Runtimes stay asdf-managed by design (not Nix-managed) — see README's Design Decisions. |
 | Omarchy treatment of each Mac declaration | `platforms/omarchy/packages.tsv` | One row per Homebrew/native/npm declaration: whether Omarchy includes it, offers an alternative, or how it gets it (the treatment is what `platforms/omarchy/rebuild.sh` installs it with; the header lists them). Adding or removing a declaration needs its row added or removed too (`tests/compat-check.test.sh` fails otherwise). |
 | Omarchy-only mise tools | `platforms/omarchy/mise.toml` | The `add-mise` rows' tool names at `latest`; never a version. |
 | Omarchy links | `platforms/omarchy/lib.sh`'s `owned_links` | Every path under `~` the Omarchy setup links; settings files that need merging over Omarchy's own are not linked there. |
@@ -79,7 +79,7 @@ Never duplicate these. Every other place must link, not repeat.
 
 - If a table, code block, or list already exists in one doc, all other docs must link to it — never copy it.
 - `README.md` is orientation only: it describes categories and links out. It does not contain tool lists, keybinding tables, command blocks, or version numbers.
-- Version numbers appear only in `.tool-versions`. Docs name the language (e.g. "Node.js") but never the version.
+- Version numbers appear only in `home/.tool-versions`. Docs name the language (e.g. "Node.js") but never the version.
 - Package lists appear only in `configuration.nix` (Homebrew), `home/npm-globals.txt` (npm), and `home/agent-skills.txt` (third-party skills). Docs say "see `configuration.nix`" rather than listing packages.
 - When adding content from the web: place it in the single most relevant `docs/cheatsheets/*-cheatsheet.md`. Do not add it to README as well.
 
@@ -124,9 +124,9 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 
 ### Adding a language runtime (asdf)
 
-- [ ] Add to `.tool-versions` (version number goes here and nowhere else)
+- [ ] Add to `home/.tool-versions` (version number goes here and nowhere else)
 - [ ] Add a row to the Language Runtimes table in `docs/inventory.md` (language name and `.tool-versions` key only — no version number)
-- [ ] Run `./bootstrap.sh` (registers the asdf plugin and runs `asdf install` for anything new in `.tool-versions`)
+- [ ] Run `./bootstrap.sh` (registers the asdf plugin and runs `asdf install` for anything new in `home/.tool-versions`; on Omarchy, `./rebuild.sh` installs it with mise)
 - [ ] Confirm the language's runtime-version check loop in `verify.sh` covers it
 
 ### Adding a zsh alias / keybind
@@ -136,7 +136,7 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 
 ### Removing anything
 
-- [ ] Remove from `configuration.nix` / `home.nix` / `.tool-versions` / `home/npm-globals.txt` (npm: also `npm rm -g <name>`) / `home/agent-skills.txt` (also `npx skills remove -g <name>`)
+- [ ] Remove from `configuration.nix` / `home.nix` / `home/.tool-versions` / `home/npm-globals.txt` (npm: also `npm rm -g <name>`) / `home/agent-skills.txt` (also `npx skills remove -g <name>`)
 - [ ] Remove the corresponding row from `docs/inventory.md` and from `platforms/omarchy/packages.tsv` (and `platforms/omarchy/mise.toml` for an `add-mise` row)
 - [ ] Remove from `verify.sh` (`check_from` loop or call, `APPS` array, or `check_contains`/`check_resolves_to_repo` calls as applicable)
 - [ ] Run `./rebuild.sh` — note `homebrew.onActivation.cleanup = "none"` means removed Homebrew packages are left installed but undeclared, not force-uninstalled; `brew uninstall` manually if you want it gone from disk too
@@ -149,7 +149,7 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 - Lists of tool or app names (link to `docs/inventory.md`)
 - Keybinding tables (link to `docs/cheatsheets/ghostty-cheatsheet.md` or `docs/cheatsheets/modern-cli-cheatsheet.md`)
 - Command examples that are already in a cheatsheet (link to the cheatsheet)
-- Version numbers (link to `.tool-versions`)
+- Version numbers (link to `home/.tool-versions`)
 - Package lists (link to `configuration.nix` / `home/npm-globals.txt` / `home/agent-skills.txt`)
 
 When editing README, ask: "does this content already exist in a cheatsheet or inventory?" If yes, replace with a link.
@@ -162,7 +162,7 @@ When editing README, ask: "does this content already exist in a cheatsheet or in
 
 - Whether things are *actually* wired up on THIS machine right now (not just declared correctly)
 - GUI app presence and `/Applications` state (Nix can't verify sign-in state)
-- asdf runtime versions matching `.tool-versions` (asdf is deliberately outside Nix's management)
+- asdf runtime versions matching `home/.tool-versions` (asdf is deliberately outside Nix's management)
 - Git identity (still `bootstrap.sh`-driven, written directly to mutable `~/.gitconfig`; pager/merge/delta config lives in `home/.config/git/delta.gitconfig`, read by `programs.git` in `home.nix` and applied to `~/.config/git/config`)
 - LinearMouse JSON content integrity (a write-back file, worth sanity-checking regardless of installer mechanism)
 

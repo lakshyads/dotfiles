@@ -258,7 +258,7 @@ herdr config reset-keys                     # back up config.toml, strip custom 
 
 ## Configuration
 
-Config lives at `home/.config/herdr/config.toml` in this repo (edit-in-place, symlinked via `home.nix`'s `mkOutOfStoreSymlink` — no `./rebuild.sh` needed). See the current keybindings in [Prefix Keybindings](#prefix-keybindings-this-repos-config) above.
+Config lives at `home/.config/herdr/config.toml` in this repo (edit-in-place, symlinked via `home.nix`'s `mkOutOfStoreSymlink` — no `./rebuild.sh` needed). On Omarchy it is not linked: `./rebuild.sh` merges it into Omarchy's own `~/.config/herdr/config.toml`, so run it after editing there, and Omarchy keeps its theme and update-check settings — see the [Omarchy cheat sheet](omarchy-cheatsheet.md#personal-settings-over-omarchys). See the current keybindings in [Prefix Keybindings](#prefix-keybindings-this-repos-config) above.
 
 ```bash
 herdr --default-config          # print the full annotated default config to stdout
