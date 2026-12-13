@@ -10,7 +10,8 @@
 # ~/.gemini/config/skills, and
 # `npx skills` records them in ~/.agents/.skill-lock.json, so an on-the-spot
 # `npx skills add ... -g` or `npx skills update -g` converges with this.
-# The repo's own skills (home/skills/) are linked by home.nix, not here.
+# The repo's own skills (home/skills/) are linked by home.nix on the Mac and
+# platforms/omarchy/rebuild.sh on Omarchy, not here.
 
 set -uo pipefail
 
@@ -18,7 +19,12 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIST="$DOTFILES_DIR/home/agent-skills.txt"
 MODE="${1:-sync}"
 
-export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+if [[ "$(uname -s)" == Linux ]]; then
+  # Omarchy: Node and npx come from mise.
+  export PATH="${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$PATH"
+else
+  export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+fi
 
 if [[ -t 1 ]]; then
   G=$'\033[0;32m' Y=$'\033[0;33m' B=$'\033[0;34m' R=$'\033[0m'
@@ -35,7 +41,7 @@ case "$MODE" in
 esac
 
 if ! command -v npx >/dev/null 2>&1; then
-  warn "npx not found; install Node via asdf first (./bootstrap.sh)"
+  warn "npx not found; install Node first with ./bootstrap.sh (asdf on the Mac, mise on Omarchy)"
   exit 1
 fi
 

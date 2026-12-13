@@ -35,6 +35,8 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# On Linux the same command is the Omarchy setup; everything below is the Mac's.
+[[ "$(uname -s)" == Linux ]] && exec "$DOTFILES_DIR/platforms/omarchy/bootstrap.sh" "$@"
 HOST_LABEL="mac"
 FULL=false
 [[ "${1:-}" == "--full" ]] && FULL=true

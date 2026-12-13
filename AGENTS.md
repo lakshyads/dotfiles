@@ -13,7 +13,7 @@ Before answering any question about this Mac dev setup, shell tools, CLI tools, 
 | Bootstrap / wiring | `flake.nix`, `configuration.nix`, `home.nix`, `bootstrap.sh`, `rebuild.sh`, `verify.sh` |
 | Live config / "what is set?" | `home/.config/{wezterm,ghostty,nvim,herdr,linearmouse}/`, `home/.claude/`, `home/.baby-menu/`, `home/AGENTS.md`, `home/skills/`, `home.nix`'s `programs.zsh` block and `starship.toml` |
 | Setup walkthrough / daily commands | `README.md` |
-| Omarchy / Linux compatibility | `docs/compat-check.md`, `platforms/omarchy/packages.tsv`, `compat-check.sh` |
+| Omarchy / Linux compatibility and setup | `docs/compat-check.md`, `docs/cheatsheets/omarchy-cheatsheet.md`, `platforms/omarchy/`, `compat-check.sh` |
 
 ### docs/ index
 
@@ -33,6 +33,7 @@ See [`README.md` — Cheat Sheets & References](README.md#cheat-sheets--referenc
 | Cursor CLI (`agent`) | `docs/cheatsheets/cursor-cli-cheatsheet.md` |
 | Pi coding agent | `docs/cheatsheets/pi-cheatsheet.md` |
 | herdr agent multiplexer | `docs/cheatsheets/herdr-cheatsheet.md` |
+| The four commands on Omarchy | `docs/cheatsheets/omarchy-cheatsheet.md` |
 | Docker | `docs/cheatsheets/docker-cheatsheet.md` |
 | Vim/Neovim keybindings | `docs/cheatsheets/vim-cheat-sheet.md` |
 
@@ -61,7 +62,9 @@ Never duplicate these. Every other place must link, not repeat.
 | Zsh plugins, aliases, keybinds, Starship prompt | `home.nix`'s `programs.zsh` block and `xdg.configFile."starship.toml"` | Antidote is retired — native home-manager zsh plugin toggles replace it. There is no more standalone plugin-list file. |
 | Dotfile symlink targets | `home.nix`'s `home.file` / `mkOutOfStoreSymlink` entries | Every path under `~` that should point back into this repo |
 | Language runtime versions | `.tool-versions` | Version numbers only — never written in docs. Runtimes stay asdf-managed by design (not Nix-managed) — see README's Design Decisions. |
-| Omarchy treatment of each Mac declaration | `platforms/omarchy/packages.tsv` | One row per Homebrew/native/npm declaration: whether Omarchy includes it, offers an alternative, or where it would come from. Adding or removing a declaration needs its row added or removed too (`tests/compat-check.test.sh` fails otherwise). |
+| Omarchy treatment of each Mac declaration | `platforms/omarchy/packages.tsv` | One row per Homebrew/native/npm declaration: whether Omarchy includes it, offers an alternative, or how it gets it (the treatment is what `platforms/omarchy/rebuild.sh` installs it with; the header lists them). Adding or removing a declaration needs its row added or removed too (`tests/compat-check.test.sh` fails otherwise). |
+| Omarchy-only mise tools | `platforms/omarchy/mise.toml` | The `add-mise` rows' tool names at `latest`; never a version. |
+| Omarchy links | `platforms/omarchy/lib.sh`'s `owned_links` | Every path under `~` the Omarchy setup links; settings files that need merging over Omarchy's own are not linked there. |
 | Human-readable inventory | `docs/inventory.md` | What's installed, how, one row per item |
 | Detailed command references | `docs/cheatsheets/*-cheatsheet.md` | Full usage, flags, examples, gotchas |
 | Orientation + links | `README.md` | Overview only — links to cheatsheets, no duplicated content |
@@ -91,6 +94,7 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 - [ ] Add to `configuration.nix`'s `homebrew.casks`
 - [ ] Add a row to the GUI Applications table in `docs/inventory.md` (include "Installed via: `brew install --cask`" or "configuration.nix's homebrew.casks")
 - [ ] Add to the `APPS` array in `verify.sh`
+- [ ] Add its row to `platforms/omarchy/packages.tsv` (how Omarchy gets it, or `web-or-mac`)
 - [ ] If the app writes back to a config file, add a `home.file` entry in `home.nix` using `config.lib.file.mkOutOfStoreSymlink` (NOT plain `home.file`, which symlinks from the read-only Nix store) plus a `home.activation` script that backs up any pre-existing real file before the symlink lands — see the `linearmouse.json` pattern in `home.nix` (`home.activation.backupLinearMouseConfig`)
 - [ ] Run `./rebuild.sh`
 
@@ -100,12 +104,14 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 - [ ] If it needs shell init, add it by command name to `programs.zsh.initContent` — never via a home-manager `programs.<tool>` module, which installs a second, Nix-store copy
 - [ ] Add a row to the appropriate CLI tools section in `docs/inventory.md` (include "Installed via: `brew install`")
 - [ ] Add to the `check_from … /opt/homebrew/bin` loop in `verify.sh`
+- [ ] Add its row to `platforms/omarchy/packages.tsv` (for `add-mise`, also its name in `platforms/omarchy/mise.toml`)
 - [ ] Run `./rebuild.sh`
 
 ### Adding a global npm CLI (tools distributed on npm)
 
 - [ ] Add the package to `home/npm-globals.txt` (bare name for latest, `name@version` to pin)
 - [ ] Add a row to the appropriate CLI tools section in `docs/inventory.md` (include "Installed via: npm (`home/npm-globals.txt`)")
+- [ ] Add its row to `platforms/omarchy/packages.tsv` (`add-npm`, or `default` when Omarchy ships it, which `npm-globals.sh` then skips on Linux)
 - [ ] Run `./npm-globals.sh` (or `./rebuild.sh`, which calls it) — `verify.sh` runs `./npm-globals.sh check`
 
 ### Adding a third-party agent skill
@@ -129,7 +135,7 @@ Work through every applicable item. Skipping any item leaves the repo inconsiste
 ### Removing anything
 
 - [ ] Remove from `configuration.nix` / `home.nix` / `.tool-versions` / `home/npm-globals.txt` (npm: also `npm rm -g <name>`) / `home/agent-skills.txt` (also `npx skills remove -g <name>`)
-- [ ] Remove the corresponding row from `docs/inventory.md`
+- [ ] Remove the corresponding row from `docs/inventory.md` and from `platforms/omarchy/packages.tsv` (and `platforms/omarchy/mise.toml` for an `add-mise` row)
 - [ ] Remove from `verify.sh` (`check_from` loop or call, `APPS` array, or `check_contains`/`check_resolves_to_repo` calls as applicable)
 - [ ] Run `./rebuild.sh` — note `homebrew.onActivation.cleanup = "none"` means removed Homebrew packages are left installed but undeclared, not force-uninstalled; `brew uninstall` manually if you want it gone from disk too
 
@@ -163,6 +169,8 @@ Keep `verify.sh` in sync:
 - New GUI app installed → add to the `APPS` array
 - New symlink added in `home.nix` → add a `check_resolves_to_repo` call (for edit-in-place files) or `check_nonempty` (for home-manager-generated files like `.zshrc`/`starship.toml`)
 - New config file added → add `check_contains` or `check_json` assertions for its critical settings
+
+On Omarchy, `verify.sh` runs `platforms/omarchy/verify.sh` instead, which judges `./compat-check.sh --tsv`: a new `packages.tsv` row or `owned_links` entry is covered without editing it. Run `tests/compat-check.test.sh` and `tests/omarchy-setup.test.sh` after changing anything under `platforms/omarchy/`, `compat-check.sh`, `npm-globals.sh` or `agent-skills.sh`.
 
 ---
 

@@ -1,4 +1,5 @@
-# How each Mac declaration maps onto Omarchy. Read by ./compat-check.sh.
+# How each Mac declaration maps onto Omarchy. Read by ./compat-check.sh and the
+# scripts beside this file (rebuild.sh installs what its treatment names).
 #
 # The Mac lists stay the source of truth (configuration.nix's homebrew block,
 # home/npm-globals.txt, bootstrap.sh's native installers). This file only adds
@@ -11,11 +12,17 @@
 #   command      executable to look for, or - when there is none to check
 #   omarchy      default      in Omarchy's default package set
 #                alternative  Omarchy ships something else for the same job
-#                add-pacman   installable from Omarchy's package repositories
+#                add-pacman   omarchy pkg add, from Omarchy's package repositories
+#                add-agent    omarchy install ai cli <command>, an Omarchy package
+#                add-aur      omarchy pkg aur add, from the AUR
+#                add-mise     mise at latest, declared in platforms/omarchy/mise.toml
+#                add-recipe   a published Arch recipe, checked against its SHA-256
+#                             (platforms/omarchy/infinitary-alpha.sh)
 #                add-npm      installable from home/npm-globals.txt
-#                add-vendor   vendor Linux ARM64 release, no package record
 #                web-or-mac   no Linux install; use the web app or keep it on the Mac
-#   packages     Omarchy package names that satisfy it (| separates choices), or -
+#   packages     package names that satisfy it (| separates choices; rebuild
+#                installs the first one the local package index lists), the
+#                mise tool for add-mise, or -
 #   note         short reason shown in the report
 asdf	brew	mise	alternative	mise-bin|mise	mise reads the same .tool-versions pins
 coreutils	brew	-	default	coreutils	system dependency
@@ -40,25 +47,25 @@ wget	brew	wget	add-pacman	wget	-
 git	brew	git	default	git	-
 gh	brew	gh	add-pacman	github-cli	-
 lazygit	brew	lazygit	default	lazygit	-
-neovim	brew	nvim	default	nvim|neovim	Omarchy defaults to LazyVim
+neovim	brew	nvim	default	neovim	Omarchy defaults to LazyVim
 tree-sitter-cli	brew	tree-sitter	default	tree-sitter-cli	-
-opencode	brew	opencode	add-pacman	opencode	omarchy install ai cli opencode
+opencode	brew	opencode	add-agent	opencode	omarchy install ai cli opencode
 herdr	brew	herdr	default	herdr	-
 hashicorp/tap/terraform	brew	terraform	add-pacman	terraform	-
-stripe-cli	brew	stripe	add-vendor	-	Stripe Linux ARM64 tarball
-supabase/tap/supabase	brew	supabase	add-vendor	-	Supabase Linux ARM64 tarball
+stripe-cli	brew	stripe	add-mise	stripe	mise, from Stripe's GitHub releases
+supabase/tap/supabase	brew	supabase	add-mise	supabase	mise, from Supabase's GitHub releases
 docker-desktop	cask	docker	alternative	docker	Docker Engine, Compose and Buildx; no Desktop UI
 gcloud-cli	cask	gcloud	add-pacman	google-cloud-cli	-
 tailscale-app	cask	tailscale	add-pacman	tailscale	-
 ghostty	cask	ghostty	add-pacman	ghostty	-
-wezterm	cask	wezterm	add-pacman	wezterm	-
+wezterm	cask	-	alternative	-	Omarchy's default terminal runs Herdr
 visual-studio-code	cask	code	add-pacman	visual-studio-code-bin	-
 grok-build-app	cask	cursor	add-pacman	cursor-bin	ARM package keeps Cursor's old name
 claude	cask	-	add-pacman	claude-desktop	desktop app
-codex	cask	codex	add-pacman	openai-codex	omarchy install ai cli codex
+codex	cask	codex	add-agent	openai-codex	omarchy install ai cli codex
 chatgpt	cask	-	add-pacman	openai-codex-desktop	desktop app
-antigravity-cli	cask	agy	add-pacman	antigravity-cli	omarchy install ai cli agy
-infinitary-labs/tap/infinitary@alpha	cask	-	add-vendor	-	Linux ARM64 AppImage, alpha channel
+antigravity-cli	cask	agy	add-agent	antigravity-cli	omarchy install ai cli agy
+infinitary-labs/tap/infinitary@alpha	cask	-	add-recipe	infinitary-alpha-bin	published alpha Arch recipe, SHA-256 checked
 google-chrome	cask	google-chrome-stable	default	google-chrome	-
 firefox	cask	firefox	add-pacman	firefox	-
 rectangle	cask	-	alternative	hyprland	Hyprland tiling
@@ -71,9 +78,9 @@ bitwarden	cask	bitwarden	add-pacman	bitwarden	-
 kunchenguid/tap/baby-menu	cask	-	alternative	-	Omarchy agents panel
 whimsical	cask	-	web-or-mac	-	use the web app
 granola	cask	-	web-or-mac	-	live capture stays on macOS
-postman	cask	postman	add-vendor	-	vendor Linux ARM64 download
-native:claude	native	claude	add-pacman	claude-code	omarchy install ai cli claude
-native:agent	native	cursor-agent	add-pacman	cursor-cli	omarchy install ai cli cursor-agent
+postman	cask	postman	add-aur	postman-bin	AUR package of Postman's ARM64 download
+native:claude	native	claude	add-agent	claude-code	omarchy install ai cli claude
+native:agent	native	cursor-agent	add-agent	cursor-cli	omarchy install ai cli cursor-agent
 @earendil-works/pi-coding-agent	npm	pi	default	pi-coding-agent	Omarchy ships Pi; skip the npm copy
 gh-axi	npm	gh-axi	add-npm	-	-
 lavish-axi	npm	lavish-axi	add-npm	-	-
