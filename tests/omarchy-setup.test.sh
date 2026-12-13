@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Fixture tests for the Omarchy setup: ./bootstrap.sh, ./rebuild.sh,
 # ./update.sh and ./verify.sh on Linux, platforms/omarchy/ behind them, the
-# post-update hook and the Infinitary alpha installer. The intent they test is
-# the approved Omarchy setup plan's part 1: Omarchy's own commands install what
-# platforms/omarchy/packages.tsv asks for, the compat-check gate stops a
-# legacy or ambiguous edition before any change, a second run and a dry run
-# change nothing, and the Mac never reaches the Omarchy scripts.
+# post-update hook and the Infinitary alpha installer. The intent they test:
+# Omarchy's own commands install what platforms/omarchy/packages.tsv asks
+# for, the compat-check gate stops a legacy or ambiguous edition before any
+# change, a second run and a dry run change nothing, and the Mac never reaches
+# the Omarchy scripts.
 #
 # Each scenario builds a throwaway Omarchy 4.6.1 machine (tests/fixtures.sh)
 # and runs the real scripts of this checkout with a PATH holding only
@@ -177,7 +177,7 @@ fixture() {
   CHECKOUT="$REPO"
 }
 
-# The machine the approved plan targets: Omarchy 4.6.1, stable, on an M1 Pro,
+# The machine this setup targets: Omarchy 4.6.1, stable, on an M1 Pro,
 # with Omarchy's default packages and sync databases listing what can be added.
 omarchy_fresh() {
   apple_m1_pro
@@ -442,6 +442,22 @@ for kind in legacy ambiguous; do
   [[ "$(snapshot)" == "$before" ]] && ok || bad "a stopped command changed the fixture"
 done
 
+# A package row the local index does not list stays out of the one
+# omarchy pkg add, whose single pacman transaction it would abort, and is named.
+fixture rebuild-unindexed
+omarchy_fresh; publish_alpha "$ALPHA"
+mapfile -t added < <(map_rows add-pacman | cut -f5 | sed 's/|.*//')
+missing_decl="$(map_rows add-pacman | head -n1 | cut -f1)"
+entries=(); for p in "${added[@]:1}"; do entries+=("$p-1.0-1"); done
+while IFS="$TAB" read -r _ _ _ _ p _; do entries+=("${p%%|*}-1.0-1"); done < <(map_rows add-agent)
+rm -rf "$F/syncwork/extra"; syncdb extra "${entries[@]}"
+run "$CHECKOUT/rebuild.sh"
+grep -qxF "omarchy pkg add ${added[*]:1}" "$F/calls.log" && ok || bad "pkg add was not called with only the indexed packages: $(grep '^omarchy pkg add' "$F/calls.log")"
+expect_out "$missing_decl: not in the local package index, so not added"
+run "$CHECKOUT/verify.sh"
+expect_exit 1
+expect_out "$missing_decl: unknown"
+
 # On macOS the four commands never reach platforms/omarchy: a copy of the
 # checkout whose Omarchy scripts are tripwires runs each Mac command.
 fixture macos-dispatch
@@ -453,9 +469,9 @@ for cmd in bootstrap rebuild update verify; do
   printf '#!/bin/sh\necho "omarchy-%s reached" >> "%s"\n' "$cmd" "$F/tripwire.log" >"$CHECKOUT/platforms/omarchy/$cmd.sh"
   chmod +x "$CHECKOUT/platforms/omarchy/$cmd.sh"
   run "$CHECKOUT/$cmd.sh"
+  grep -q '^omarchy ' "$F/calls.log" && bad "macOS $cmd.sh ran an omarchy command" || ok
 done
 [[ ! -e "$F/tripwire.log" ]] && ok || bad "macOS reached the Omarchy scripts: $(tr '\n' ';' <"$F/tripwire.log")"
-grep -q '^omarchy ' "$F/calls.log" && bad "macOS ran an omarchy command" || ok
 # And on Linux the same copy does reach them, so the tripwire can fire.
 OS=Linux
 run "$CHECKOUT/verify.sh"

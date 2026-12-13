@@ -7,9 +7,11 @@
 #   ./npm-globals.sh check    # report only; exit 1 if anything is missing or off-pin (verify.sh)
 #
 # Packages go into a fixed prefix (~/.local/share/npm-global) rather than
-# asdf's per-Node-version global dir, so they survive Node upgrades in
-# .tool-versions. home.nix puts its bin/ on PATH and exports the same
-# NPM_CONFIG_PREFIX, so `npm i -g` / `pi update --self` land here too.
+# the version manager's per-Node-version global dir (asdf on the Mac, mise on
+# Omarchy), so they survive Node upgrades in .tool-versions. On the Mac,
+# home.nix puts its bin/ on PATH and exports the same NPM_CONFIG_PREFIX, so
+# `npm i -g` / `pi update --self` land here too. On Omarchy, rows Omarchy
+# already ships (platforms/omarchy/packages.tsv) are skipped.
 
 set -uo pipefail
 

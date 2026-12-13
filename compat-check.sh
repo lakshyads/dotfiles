@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # compat-check.sh: Read-only report of how this machine fits these dotfiles,
-# on macOS or Omarchy. It is the first step towards Omarchy support and
-# changes nothing: see docs/compat-check.md for scope and limits.
+# on macOS or Omarchy. It changes nothing: see docs/compat-check.md for scope
+# and limits.
 #
 # Usage:
 #   ./compat-check.sh          # human-readable report
 #   ./compat-check.sh --tsv    # section<TAB>key<TAB>status<TAB>detail per line
 #
 # Exit code: 0 on macOS or a current Omarchy install; 2 when the edition is
-# legacy, ambiguous, unknown or not supported (a later rebuild must stop there);
-# 64 on a usage error.
+# legacy, ambiguous, unknown or not supported; 64 on a usage error. On Omarchy,
+# bootstrap, rebuild, update, verify and the post-update hook run this first
+# and change nothing unless it exits 0.
 #
 # Only local files and a few side-effect-free commands (uname, getconf,
 # sw_vers, sysctl, tar to list a package index) are read. It never runs a
@@ -18,7 +19,7 @@
 # <dotfiles>, other users' homes as /<user-home>; user, host and account names
 # are never printed.
 #
-# Test seams (tests/compat-check.test.sh): COMPAT_ROOT prefixes every system
+# Test seams (tests/compat-check.test.sh, tests/omarchy-setup.test.sh): COMPAT_ROOT prefixes every system
 # path (/etc, /var, /proc, /sys, /usr, /opt), COMPAT_PATH replaces the PATH
 # whose executables are inspected. Both default to the live machine.
 

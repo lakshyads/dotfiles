@@ -8,9 +8,10 @@
 #   ./rebuild.sh --dry-run    # list every action; run and write nothing
 #
 # Order: the compat-check gate; ~/.dotfiles; one omarchy pkg add for every
-# missing package row; omarchy install ai cli per missing agent; omarchy pkg
-# aur add; omarchy default editor nvim; links; mise install from home (runtime
-# pins and add-mise tools); npm globals; agent skills; Infinitary alpha.
+# missing package row the local package index lists; omarchy install ai cli
+# per missing agent; omarchy pkg aur add; omarchy default editor nvim; links;
+# mise install from home (runtime pins and add-mise tools); npm globals; agent
+# skills; Infinitary alpha.
 # Every step is skipped when the check already reports it done, so a second
 # run calls nothing and changes nothing.
 
@@ -55,8 +56,13 @@ section "Checkout"
 ensure_dotfiles_link "$DRY" || STATUS=1
 
 section "Packages"
+# Omarchy adds them in one pacman transaction, which one unknown name aborts
+# whole, so only names the check found in the package index go in.
 pkgs=()
-while IFS="$TAB" read -r _ _ p; do pkgs+=("$p"); done < <(not_installed default add-pacman)
+while IFS="$TAB" read -r decl _ _; do
+  p="$(check_rows Software available | awk -F'\t' -v k="$decl" '$2 == k { split($4, w, " "); print w[1] }')"
+  if [[ -n "$p" ]]; then pkgs+=("$p"); else warn "$decl: not in the local package index, so not added; ./verify.sh lists it"; fi
+done < <(not_installed default add-pacman)
 (( ${#pkgs[@]} )) && act "Add ${#pkgs[@]} packages" omarchy pkg add "${pkgs[@]}"
 
 while IFS="$TAB" read -r _ agent _; do

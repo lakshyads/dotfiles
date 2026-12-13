@@ -47,7 +47,7 @@ wget	brew	wget	add-pacman	wget	-
 git	brew	git	default	git	-
 gh	brew	gh	add-pacman	github-cli	-
 lazygit	brew	lazygit	default	lazygit	-
-neovim	brew	nvim	default	nvim|neovim	Omarchy defaults to LazyVim
+neovim	brew	nvim	default	neovim	Omarchy defaults to LazyVim
 tree-sitter-cli	brew	tree-sitter	default	tree-sitter-cli	-
 opencode	brew	opencode	add-agent	opencode	omarchy install ai cli opencode
 herdr	brew	herdr	default	herdr	-

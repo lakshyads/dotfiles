@@ -10,7 +10,8 @@
 # ~/.gemini/config/skills, and
 # `npx skills` records them in ~/.agents/.skill-lock.json, so an on-the-spot
 # `npx skills add ... -g` or `npx skills update -g` converges with this.
-# The repo's own skills (home/skills/) are linked by home.nix, not here.
+# The repo's own skills (home/skills/) are linked by home.nix on the Mac and
+# platforms/omarchy/rebuild.sh on Omarchy, not here.
 
 set -uo pipefail
 

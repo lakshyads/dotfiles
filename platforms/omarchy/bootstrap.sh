@@ -60,6 +60,7 @@ cat <<'STEPS'
     agy                    sign in when it asks
     gh auth login
     gcloud auth login
+    sudo systemctl enable --now tailscaled
     sudo tailscale up
     stripe login
     supabase login

@@ -35,7 +35,7 @@ Every command stops before changing anything unless `./compat-check.sh` exits 0,
 | Treatment in `packages.tsv` | Installed by | Kept current by |
 |---|---|---|
 | `default` | Omarchy's base install (re-added by `omarchy pkg add` if removed) | `omarchy update` |
-| `add-pacman` | one `omarchy pkg add <every missing package>` (one password prompt) | `omarchy update` |
+| `add-pacman` | one `omarchy pkg add <every missing package>` (one password prompt); a name missing from the local package index is left out with a warning, since one unknown name would stop the whole install | `omarchy update` |
 | `add-agent` | `omarchy install ai cli <command>` (adds the account switcher, Herdr hooks and agent rules) | `omarchy update` |
 | `add-aur` | `omarchy pkg aur add <package>` | `omarchy update` (AUR step) |
 | `add-mise` | `mise install`, from [`platforms/omarchy/mise.toml`](../../platforms/omarchy/mise.toml), linked as `~/.config/mise/conf.d/dotfiles.toml` | `omarchy update` (`mise up`) |
