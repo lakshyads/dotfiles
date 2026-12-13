@@ -21,7 +21,7 @@ How this repository runs on [Omarchy](https://omarchy.org) (Arch Linux with Hypr
 cd ~/dotfiles                # wherever the checkout is
 ./compat-check.sh            # read-only report; every command below runs it first
 ./rebuild.sh --dry-run       # list every install and link; runs and writes nothing
-./bootstrap.sh               # first run: ~/.dotfiles, Git identity if missing, rebuild, sign-in list, Docker step
+./bootstrap.sh               # first run: ~/.dotfiles, Git identity if missing, rebuild, sign-in list, Docker note
 ./rebuild.sh                 # install what is missing, link and merge what is not; a second run does nothing
 ./update.sh                  # link the post-update hook, then `omarchy update`
 ./verify.sh                  # exit 1 on a missing install, link or merge this setup owns, or a conflicting command
@@ -78,9 +78,21 @@ A failing hook only prints `Hook failed: …`; the rest of the update still runs
 
 ## Docker
 
-Omarchy ships Docker Engine, Compose and Buildx in place of Docker Desktop, and `docker.socket` starts the daemon on first use. **`docker` needs `sudo` by default**: Omarchy keeps every account out of the `docker` group, because that group can act as root without a password. Run as you, `docker`, `docker compose` and `supabase start` stop with `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`.
+Omarchy ships Docker Engine, Compose and Buildx in place of Docker Desktop, and `docker.socket` starts the daemon on first use. **This setup runs `docker` with `sudo`**, Omarchy's default: Omarchy keeps every account out of the `docker` group, because that group can act as root without a password. Without `sudo`, `docker` and `docker compose` stop with `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`.
 
-To use Docker without `sudo`, as on the Mac, turn on Omarchy's Sudoless Docker once:
+```bash
+sudo docker ps
+sudo docker compose up -d
+```
+
+arm64 images run natively. amd64 images run under emulation through `qemu-x86_64`, which Omarchy registers with the kernel: slower, and they see 4 KiB memory pages instead of the machine's 16 KiB.
+
+```bash
+sudo docker run --rm --platform linux/arm64 alpine sh -c 'echo "$(uname -m) page $(getconf PAGESIZE)"'   # aarch64 page 16384
+sudo docker run --rm --platform linux/amd64 alpine sh -c 'echo "$(uname -m) page $(getconf PAGESIZE)"'   # x86_64 page 4096
+```
+
+`supabase start` reaches Docker as you, so it stops with the same permission denied. It needs Omarchy's Sudoless Docker; turn that on only if you need it, because any program running as you can then drive the daemon and, through a container, act as root on the machine:
 
 ```bash
 omarchy setup security sudoless docker   # same as the menu's Setup > Security > Sudoless Docker; asks your password
@@ -89,7 +101,7 @@ docker info                              # answers without sudo once the reboot 
 omarchy remove security sudoless docker  # back to Omarchy's default, also after a reboot
 ```
 
-With it on, any program running as you can drive the daemon and, through a container, act as root on the machine. `./bootstrap.sh` ends with this step while `docker` still needs `sudo`. `./verify.sh` shows a Docker row: ✓ once `docker` works without `sudo`, a warning until then, never a failure.
+`./bootstrap.sh` ends with a Docker note saying this. `./verify.sh` shows a Docker row: information while `docker` runs with `sudo`, a warning while Sudoless Docker waits for a reboot, and ✓ once it is on. It never fails on Docker access.
 
 ## Omarchy commands used here
 
