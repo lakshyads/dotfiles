@@ -241,7 +241,7 @@ The defaults are chosen carefully, but if you want to customize:
 - **Starship prompt:** edit `home/.config/starship.toml`, then run `./rebuild.sh` on the Mac (Omarchy reads the file directly).
 - **Shell aliases:** edit `home.nix`'s `programs.zsh.shellAliases`, then run `./rebuild.sh`.
 
-The config files under `home/` (terminal, editor, herdr, LinearMouse, Baby Menu, Claude Code settings, agent instructions and skills) are edit-in-place — home-manager symlinks them into place (`mkOutOfStoreSymlink`), so edits take effect immediately, no rebuild needed. The manifests (`home/npm-globals.txt`, `home/agent-skills.txt`, `home/.tool-versions`) need their install step, and anything in `configuration.nix` or `home.nix` (packages, shell aliases, Starship settings, a new symlink) requires `./rebuild.sh` to apply.
+The config files under `home/` (terminal, editor, herdr, LinearMouse, Baby Menu, Claude Code settings, agent instructions and skills) are edit-in-place — home-manager symlinks them into place (`mkOutOfStoreSymlink`), so edits take effect immediately, no rebuild needed. The manifests (`home/npm-globals.txt`, `home/agent-skills.txt`, `home/.tool-versions`) need their install step, and anything in `configuration.nix` or `home.nix` (packages, shell aliases, a new symlink) requires `./rebuild.sh` to apply. So do the three files `home.nix` reads in at build time on the Mac: `home/.config/starship.toml`, `home/.config/git/delta.gitconfig` and `home/.config/shell/wtnew.sh`.
 
 <p align="right"><a href="#table-of-contents">↑ Back to top</a></p>
 

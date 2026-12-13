@@ -66,8 +66,11 @@ settings_claude() {
 # end. Omarchy's comments and order stay. Two values always stay Omarchy's:
 # [update] version_check, because pacman owns the Herdr binary, and [theme]
 # name, which follows the terminal's Omarchy theme. Fails, printing nothing,
-# on a line it cannot place, such as a value spread over several lines.
+# on a line it cannot place, such as a value spread over several lines. A
+# missing live file reads as empty, giving the repo's config alone.
 settings_herdr() {
+  local live="$1"
+  [[ -f "$live" ]] || live=/dev/null
   awk '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     function table_of(line) { sub(/^[ \t]*\[+/, "", line); sub(/\].*$/, "", line); return trim(line) }
@@ -152,7 +155,7 @@ settings_herdr() {
       while (nout > 0 && out[nout] ~ /^[ \t]*$/) nout--
       for (i = 1; i <= nout; i++) print out[i]
     }
-  ' "$2" "$1"
+  ' "$2" "$live"
 }
 
 # settings_aliases <home.nix>: programs.zsh.shellAliases as Bash aliases,

@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # platforms/omarchy/rebuild.sh: ./rebuild.sh on Omarchy. Installs what
 # platforms/omarchy/packages.tsv asks for through Omarchy's own commands, so
-# omarchy update keeps it current, and links this checkout's files.
+# omarchy update keeps it current, links this checkout's files and merges the
+# personal settings into the files Omarchy keeps writing to.
 #
 # Usage (through ./rebuild.sh, which runs this on Linux):
-#   ./rebuild.sh              # install what is missing, link what is not linked
+#   ./rebuild.sh              # install what is missing, link what is not linked,
+#                             # merge the personal settings into Omarchy's files
 #   ./rebuild.sh --dry-run    # list every action; run and write nothing
 #
 # Order: the compat-check gate; ~/.dotfiles; one omarchy pkg add for every
 # missing package row the local package index lists; omarchy install ai cli
 # per missing agent; omarchy pkg aur add; omarchy default editor nvim; links;
-# mise install from home (runtime pins and add-mise tools); npm globals; agent
+# the gate again when this run installed anything; the personal settings merged
+# into Omarchy's own files (settings.sh), each kept once as
+# <file>.omarchy-default before its first change; mise install from home (runtime pins and add-mise tools); npm globals; agent
 # skills; Infinitary alpha.
 # Every step is skipped when the check already reports it done, so a second
 # run calls nothing and changes nothing.
@@ -132,13 +136,12 @@ merge() {
   fi
   rm -f "$tmp"
 }
-live_or_empty() { if [[ -f "$1" ]]; then printf '%s' "$1"; else printf /dev/null; fi; }
 
 if software_installed ghostty; then
   merge "$HOME/.config/ghostty/config" yes settings_append "$HOME/.config/ghostty/config" "$SETTINGS_GHOSTTY_BLOCK"
 fi
 merge "$HOME/.claude/settings.json" yes settings_claude "$HOME/.claude/settings.json" "$DOTFILES_DIR/home/.claude/settings.json"
-merge "$HOME/.config/herdr/config.toml" yes settings_herdr "$(live_or_empty "$HOME/.config/herdr/config.toml")" "$DOTFILES_DIR/home/.config/herdr/config.toml"
+merge "$HOME/.config/herdr/config.toml" yes settings_herdr "$HOME/.config/herdr/config.toml" "$DOTFILES_DIR/home/.config/herdr/config.toml"
 merge "$HOME/.config/git/config" yes settings_append "$HOME/.config/git/config" "$SETTINGS_GIT_BLOCK"
 merge "$HOME/.bashrc" yes settings_append "$HOME/.bashrc" "$SETTINGS_BASHRC_BLOCK"
 merge "$SETTINGS_ALIASES" no settings_aliases "$DOTFILES_DIR/home.nix"
@@ -166,7 +169,7 @@ fi
 
 echo
 if (( ACTIONS == 0 )); then
-  done_ "Nothing to do: everything packages.tsv and the links ask for is in place."
+  done_ "Nothing to do: everything packages.tsv, the links and the settings merges ask for is in place."
 elif [[ -n "$DRY" ]]; then
   info "$ACTIONS actions listed; nothing was run or changed."
 elif (( STATUS != 0 )); then

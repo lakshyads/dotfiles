@@ -772,7 +772,7 @@ report_merged() {
       merged="$(settings_append "$file" "$SETTINGS_GHOSTTY_BLOCK")" ;;
     .config/herdr)
       file="$HOME/.config/herdr/config.toml"; what="config.toml has the personal [keys] and settings over Omarchy's"
-      merged="$(settings_herdr "$( [[ -f "$file" ]] && echo "$file" || echo /dev/null )" "$DOTFILES_DIR/home/.config/herdr/config.toml" 2>&1)" ||
+      merged="$(settings_herdr "$file" "$DOTFILES_DIR/home/.config/herdr/config.toml" 2>&1)" ||
         { emit Links "~/$rel" conflict "config.toml cannot be merged: ${merged##*: }"; return 0; } ;;
     .claude/settings.json)
       if ! command -v jq >/dev/null 2>&1; then
