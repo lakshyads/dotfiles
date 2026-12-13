@@ -270,6 +270,32 @@ expect Links "~/.agents/AGENTS.md" missing "keeping a backup of any rules"
 expect Links "~/.config/git/config" ok "includes home/.config/git/delta.gitconfig"
 expect Links "~/.config/herdr" conflict "cannot be merged"
 
+# Omarchy after setup, in an interactive terminal: `mise activate` puts each
+# mise tool's install folder (through mise's "latest" link) on PATH, and
+# mise's shims stay on it too. They are one copy of the tool, which the first
+# real Omarchy run reported as shadowed, failing verify in every terminal.
+fixture omarchy-mise-tools
+machine Linux aarch64 16384; apple_m1_pro
+omarchy_current; pacman_conf stable
+MISE="$FHOME/.local/share/mise"
+mise_tool stripe 1.56.3
+mise_tool supabase 3.6.0
+CPATH="$MISE/installs/stripe/latest:$MISE/installs/supabase/latest:$FHOME/.local/bin:$MISE/shims:$ROOT/usr/bin"
+run_check
+expect_exit 0
+expect Software stripe-cli installed "mise stripe 1.56.3"
+expect Executables stripe ok "~/.local/share/mise/installs/stripe/latest/stripe (mise), the same mise tool as ~/.local/share/mise/shims/stripe"
+expect Executables supabase ok "~/.local/share/mise/installs/supabase/latest/supabase (mise), the same mise tool as ~/.local/share/mise/shims/supabase"
+# A pacman package's stripe, and the supabase command of another mise tool
+# (its npm package), are other copies: still shadowed, and the shim is not
+# listed among them.
+pkg stripe-cli 1.56.3-1 stripe
+executable "$MISE/installs/npm-supabase/3.6.0/bin/supabase"
+CPATH="$CPATH:$MISE/installs/npm-supabase/3.6.0/bin"
+run_check
+expect Executables stripe shadowed "installs/stripe/latest/stripe (mise) wins over /usr/bin/stripe (pacman:stripe-cli)"
+expect Executables supabase shadowed "installs/supabase/latest/supabase (mise) wins over ~/.local/share/mise/installs/npm-supabase/3.6.0/bin/supabase (mise)"
+
 # Stable package server but rc mirror list: a channel switch half done.
 fixture omarchy-channel-mismatch
 machine Linux aarch64 16384; apple_m1_pro
