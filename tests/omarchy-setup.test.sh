@@ -99,8 +99,13 @@ case "$name" in
       case "$lang" in nodejs) lang=node ;; golang) lang=go ;; esac
       [[ -n "$lang" ]] && mkdir -p "$HOME/.local/share/mise/installs/$lang/$ver"
     done <"$PWD/.tool-versions"
+    # mise's layout: the command in the version folder, a "latest" link to
+    # that folder, and a shim of the same name.
     for tool in $(sed -n -E 's/^([a-z-]+)[[:space:]]*=[[:space:]]*"latest".*/\1/p' "$HOME/.config/mise/conf.d/dotfiles.toml"); do
       mkdir -p "$HOME/.local/share/mise/installs/$tool/1.0.0" "$HOME/.local/share/mise/shims"
+      printf '#!/bin/sh\nexit 0\n' >"$HOME/.local/share/mise/installs/$tool/1.0.0/$tool"
+      chmod +x "$HOME/.local/share/mise/installs/$tool/1.0.0/$tool"
+      ln -sfn ./1.0.0 "$HOME/.local/share/mise/installs/$tool/latest"
       printf '#!/bin/sh\nexit 0\n' >"$HOME/.local/share/mise/shims/$tool"; chmod +x "$HOME/.local/share/mise/shims/$tool"
     done ;;
   npm)
@@ -177,7 +182,13 @@ fixture() {
   local n; for n in $STANDIN_NAMES; do ln -s standin "$STUBS/$n"; done
   : >"$F/calls.log"
   OS=Linux; MACHINE=aarch64
-  CPATH="$FHOME/.local/bin:$FHOME/.local/share/mise/shims:$FHOME/.local/share/npm-global/bin:$ROOT/usr/bin"
+  # An interactive Omarchy terminal's PATH: `mise activate` puts each active
+  # mise tool's install folder first, and mise's shims stay on it as well.
+  local tool activated=""
+  for tool in $(map_rows add-mise | cut -f5); do
+    activated="$activated$FHOME/.local/share/mise/installs/$tool/latest:"
+  done
+  CPATH="$activated$FHOME/.local/bin:$FHOME/.local/share/mise/shims:$FHOME/.local/share/npm-global/bin:$ROOT/usr/bin"
   CHECKOUT="$REPO"
 }
 

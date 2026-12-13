@@ -112,6 +112,16 @@ link_repo_files() {  # every home.nix link, pointing into the checkout as Home M
     done)
 }
 
+# A mise tool as mise installs it: the command in the version folder, a
+# "latest" link to that folder, and a shim that is a link to the mise binary.
+mise_tool() {  # tool version; the command has the tool's name
+  local tool="$1" ver="$2" mise="$FHOME/.local/share/mise"
+  executable "$mise/installs/$tool/$ver/$tool"
+  ln -s "./$ver" "$mise/installs/$tool/latest"
+  mkdir -p "$mise/shims"
+  ln -s "$ROOT/usr/bin/mise" "$mise/shims/$tool"
+}
+
 npm_global() {  # name version
   local d="$FHOME/.local/share/npm-global/lib/node_modules/$1"
   mkdir -p "$d"

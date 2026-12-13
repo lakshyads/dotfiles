@@ -522,9 +522,26 @@ expected_owner() {
   fi
 }
 
+# The tool folder of a path under mise's installs (installs/<tool>/<version>/...).
+mise_tool_of() {
+  case "$1" in */mise/installs/*) local rest="${1#*/mise/installs/}"; printf '%s' "${rest%%/*}" ;; esac
+}
+
+# Whether two mise-owned paths to one command are a single copy. `mise activate`
+# puts the activated version's install folder on PATH, and an interactive
+# Omarchy terminal has mise's shims on it too; a shim runs the version mise
+# activated, so it is that copy. Two folders of one tool (a version and mise's
+# "latest" link to it) are one copy too. Two different tools stay two copies.
+same_mise_copy() {
+  [[ "$1" == */mise/shims/* || "$2" == */mise/shims/* ]] && return 0
+  local a b
+  a="$(mise_tool_of "$1")"; b="$(mise_tool_of "$2")"
+  [[ -n "$a" && "$a" == "$b" ]]
+}
+
 report_executable() {
   local decl="$1" kind="$2" cmd="$3" omarchy="$4" packages="$5"
-  local hits first owner others="" h o
+  local hits first owner others="" same="" h o
   hits="$(which_all "$cmd")"
   [[ -n "$hits" ]] || return 0
   first="$(head -n1 <<<"$hits")"
@@ -538,9 +555,14 @@ report_executable() {
   while IFS= read -r h; do
     [[ "$h" == "$first" ]] && continue
     o="$(owner_of "$h")"
+    if [[ "$owner" == mise && "$o" == mise ]] && same_mise_copy "$first" "$h"; then
+      same="$same, $h"
+      continue
+    fi
     others="$others, $h ($o)"
   done <<<"$hits"
   others="${others#, }"
+  same="${same#, }"
   local detail="$first ($owner)"
   [[ "$effective" != "$owner" ]] && detail="$detail in front of the real CLI ($effective)"
   if ! expected_owner "$effective" "$kind" "$omarchy" "$packages"; then
@@ -548,7 +570,7 @@ report_executable() {
   elif [[ -n "$others" && "$owner" != omarchy-agent-wrapper ]]; then
     emit Executables "$cmd" shadowed "$detail wins over $others"
   else
-    emit Executables "$cmd" ok "$detail"
+    emit Executables "$cmd" ok "$detail${same:+, the same mise tool as $same}"
   fi
 }
 
