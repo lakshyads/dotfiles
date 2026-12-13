@@ -23,7 +23,7 @@ cd ~/dotfiles                # wherever the checkout is
 ./rebuild.sh --dry-run       # list every install and link; runs and writes nothing
 ./bootstrap.sh               # first run: ~/.dotfiles, Git identity if missing, rebuild, sign-in list, Docker note
 ./rebuild.sh                 # install what is missing, link and merge what is not; a second run does nothing
-./update.sh                  # link the post-update hook, then `omarchy update`
+./update.sh                  # link the post-update hook, `omarchy update`, then name what the channel holds back
 ./verify.sh                  # exit 1 on a missing install, link or merge this setup owns, or a conflicting command
 ./verify.sh > ~/verify-report.txt 2>&1   # keep a report to share
 ```
@@ -69,12 +69,30 @@ A setting removed from the repo's Claude Code or Herdr file is not removed from 
 `omarchy update` (also the menu's Update) runs every file in `~/.config/omarchy/hooks/post-update.d/` near its end. This repository's hook, [`platforms/omarchy/post-update.sh`](../../platforms/omarchy/post-update.sh), runs:
 
 ```bash
-./npm-globals.sh update      # unpinned npm globals to latest; pins stay
+./npm-globals.sh update      # unpinned npm globals to latest ("already latest" when unchanged); pins stay
 ./agent-skills.sh update     # npx skills update -g, then any missing skill
 platforms/omarchy/infinitary-alpha.sh update   # newer alpha recipe, checked, then makepkg -si
 ```
 
 A failing hook only prints `Hook failed: …`; the rest of the update still runs. The hook never pulls this checkout and never changes a pin: run `git pull` and `./rebuild.sh` yourself for that.
+
+### The channel caps versions
+
+`omarchy update` upgrades pacman packages only as far as this machine's Omarchy channel holds them. The stable channel serves a snapshot that Omarchy moves forward from time to time, so an update can finish cleanly (`there is nothing to do`) while an app is behind its maker's release. `./rebuild.sh` never upgrades at all: it installs only what is missing.
+
+`./update.sh` ends with a **Held back by the `<channel>` channel** section that names each package `packages.tsv` manages that is behind, and why:
+
+- `the edge channel has <version>`: Omarchy has packaged it, but not on your channel yet. A later `omarchy update` brings it once the channel catches up.
+- `<maker> has released <version>, which no Omarchy channel packages yet`: no channel has it, so no update can install it yet. Claude Desktop is read this way, from Anthropic's Debian package index; it cannot update itself on Linux.
+
+The section only reads: it compares against a throwaway copy of the edge channel's databases, so it never asks for a password or changes the channel.
+
+```bash
+omarchy channel current           # stable, rc, edge or dev
+omarchy channel set edge          # moves the whole system to edge (sudo); this setup stays on stable
+```
+
+Language runtimes are not capped by the channel: `mise up` keeps them at the versions in [`home/.tool-versions`](../../home/.tool-versions) and only reports newer ones. Change the pins there to move them.
 
 ## Docker
 
