@@ -21,7 +21,7 @@ How this repository runs on [Omarchy](https://omarchy.org) (Arch Linux with Hypr
 cd ~/dotfiles                # wherever the checkout is
 ./compat-check.sh            # read-only report; every command below runs it first
 ./rebuild.sh --dry-run       # list every install and link; runs and writes nothing
-./bootstrap.sh               # first run: ~/.dotfiles, Git identity if missing, rebuild, sign-in list
+./bootstrap.sh               # first run: ~/.dotfiles, Git identity if missing, rebuild, sign-in list, Docker step
 ./rebuild.sh                 # install what is missing, link and merge what is not; a second run does nothing
 ./update.sh                  # link the post-update hook, then `omarchy update`
 ./verify.sh                  # exit 1 on a missing install, link or merge this setup owns, or a conflicting command
@@ -76,6 +76,21 @@ platforms/omarchy/infinitary-alpha.sh update   # newer alpha recipe, checked, th
 
 A failing hook only prints `Hook failed: …`; the rest of the update still runs. The hook never pulls this checkout and never changes a pin: run `git pull` and `./rebuild.sh` yourself for that.
 
+## Docker
+
+Omarchy ships Docker Engine, Compose and Buildx in place of Docker Desktop, and `docker.socket` starts the daemon on first use. **`docker` needs `sudo` by default**: Omarchy keeps every account out of the `docker` group, because that group can act as root without a password. Run as you, `docker`, `docker compose` and `supabase start` stop with `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`.
+
+To use Docker without `sudo`, as on the Mac, turn on Omarchy's Sudoless Docker once:
+
+```bash
+omarchy setup security sudoless docker   # same as the menu's Setup > Security > Sudoless Docker; asks your password
+# then reboot: the new group applies only to sessions started after it
+docker info                              # answers without sudo once the reboot applied it
+omarchy remove security sudoless docker  # back to Omarchy's default, also after a reboot
+```
+
+With it on, any program running as you can drive the daemon and, through a container, act as root on the machine. `./bootstrap.sh` ends with this step while `docker` still needs `sudo`. `./verify.sh` shows a Docker row: ✓ once `docker` works without `sudo`, a warning until then, never a failure.
+
 ## Omarchy commands used here
 
 ```bash
@@ -84,6 +99,7 @@ omarchy pkg aur add <pkg...>      # same, from the AUR through yay
 omarchy install ai cli <agent>    # claude, codex, opencode, cursor-agent, agy, …
 omarchy install ai cli --check <agent>   # exit 0 when installed
 omarchy default editor nvim       # the editor Omarchy's launchers open
+omarchy sudo docker               # exit 0 when docker needs sudo now; --configured: after the next reboot
 omarchy update                    # packages, AUR, mise tools, migrations, then hooks
 omarchy hook install post-update <file>  # Omarchy's own way to add a hook (rebuild.sh links instead)
 ```

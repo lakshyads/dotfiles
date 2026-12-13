@@ -10,6 +10,8 @@ related:
 
 A reference for Docker Desktop on macOS. Covers daily container/image commands, Compose workflows, and the troubleshooting you'll actually need.
 
+On Omarchy, Docker Engine stands in for Docker Desktop and `docker` needs `sudo` until Sudoless Docker is on: see [Docker](omarchy-cheatsheet.md#docker) in the Omarchy cheat sheet. The image, container and Compose commands below work the same there; the Docker Desktop troubleshooting does not apply.
+
 Installed via Homebrew Cask (`docker-desktop`) — see [`docs/inventory.md`](../inventory.md). First launch requires a one-time manual step; see [`README.md` — Launch Docker Desktop Once](../../README.md#4-launch-docker-desktop-once).
 
 Official docs: <https://docs.docker.com>

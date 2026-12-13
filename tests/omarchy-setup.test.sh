@@ -47,9 +47,9 @@ source "$REPO/tests/fixtures.sh"
 # ── Stand-ins ─────────────────────────────────────────────────────────────────
 
 # One script plays every outside command, by the name it is called under. It
-# logs "<name> <args>" to $FIX_LOG (uname, getconf and node are read-only
-# helpers and are not logged), then does to the fixture what the real command
-# would. Anything it does not know fails with 99.
+# logs "<name> <args>" to $FIX_LOG (uname, getconf, node and omarchy sudo
+# docker are read-only helpers and are not logged), then does to the fixture
+# what the real command would. Anything it does not know fails with 99.
 write_standin() {
   cat >"$1" <<'EOF'
 #!/usr/bin/env bash
@@ -57,7 +57,11 @@ name="$(basename "$0")"
 ROOT="$COMPAT_ROOT"
 PREFIX="$HOME/.local/share/npm-global"
 log() { printf '%s\n' "$*" >>"$FIX_LOG"; }
-case "$name" in uname|getconf|node|curl|mise) ;; *) log "$name $*" ;; esac
+case "$name" in
+  uname|getconf|node|curl|mise) ;;
+  omarchy) [[ "$1 ${2:-}" == "sudo docker" ]] || log "$name $*" ;;
+  *) log "$name $*" ;;
+esac
 
 map_cmd_of_pkg() {
   awk -F'\t' -v p="$1" '!/^#/ && NF { n = split($5, a, "|"); for (i = 1; i <= n; i++) if (a[i] == p && $3 != "-") { print $3; exit } }' "$FIX_MAP"
@@ -86,6 +90,13 @@ case "$name" in
       "default editor")
         mkdir -p "$HOME/.local/state/omarchy/defaults"; echo "$3" >"$HOME/.local/state/omarchy/defaults/editor" ;;
       "update ") ;;
+      "sudo docker")  # as omarchy-sudo-docker: exit 0 while docker needs sudo
+        if [[ "${3:-}" == --configured ]]; then
+          awk -F: -v u="$USER" '$1 == "docker" { n = split($4, m, ","); for (i = 1; i <= n; i++) if (m[i] == u) f = 1 } END { exit !f }' "$ROOT/etc/group" && exit 1
+        else
+          [[ -n "$(find "$ROOT/var/run/docker.sock" -perm -u=w 2>/dev/null)" ]] && exit 1
+        fi
+        exit 0 ;;
       *) exit 99 ;;
     esac ;;
   pacman)
@@ -206,6 +217,7 @@ omarchy_fresh() {
   mkdir -p "$FHOME/.agents/skills"
   ln -s /usr/share/omarchy/default/agents/skills/omarchy "$FHOME/.agents/skills/omarchy"
   omarchy_settings_files
+  docker_access_state sudo
 }
 
 # publish_alpha <version> [recipe bytes] [sha override] [url override]: the
@@ -251,7 +263,7 @@ repo_state() { (cd "$REPO" && find . -path ./.git -prune -o -type f -print | LC_
 # run <command under the checkout> [args...]: stdin comes from $INPUT.
 run() {
   : >"$F/calls.log"
-  env -i HOME="$FHOME" PATH="$STUBS:$TOOLS" LC_ALL=C TERM=dumb \
+  env -i HOME="$FHOME" USER=jdoe PATH="$STUBS:$TOOLS" LC_ALL=C TERM=dumb \
     COMPAT_ROOT="$ROOT" COMPAT_PATH="$CPATH" \
     FIX_LOG="$F/calls.log" FIX_MAP="$MAP" FIX_SERVE="$SERVE" FIX_OS="$OS" FIX_MACHINE="$MACHINE" \
     FIX_NPM_VERSION="${NPM_VERSION:-1.0.0}" \
@@ -465,6 +477,24 @@ expect_out "✓  ~/.agents/AGENTS.md: links into the checkout"
 # Antigravity's rules, was missing, though Omarchy's own link for Antigravity
 # already reached home/AGENTS.md. Antigravity reads both, so no warning.
 grep -qF '~/.gemini/AGENTS.md' "$F/out.txt" && bad "verify still warns about ~/.gemini/AGENTS.md: $(grep -F '~/.gemini/AGENTS.md' "$F/out.txt")" || ok
+# The first real Omarchy run showed a passing docker command row while docker,
+# docker compose and supabase start were all denied the daemon's socket:
+# Omarchy keeps the account out of the docker group until Sudoless Docker is
+# turned on. verify says so, and how to turn it on, as a warning; then that a
+# reboot is left; then passes once docker works without sudo.
+expect_out "!  docker: needs sudo (Omarchy's default); docker compose and supabase start get permission denied. Without sudo: omarchy setup security sudoless docker, then reboot"
+docker_access_state after-reboot
+run "$CHECKOUT/verify.sh"
+expect_exit 0
+expect_no_calls
+expect_out "!  docker: Sudoless Docker is on for your account; reboot to use docker without sudo"
+docker_access_state direct
+run "$CHECKOUT/verify.sh"
+expect_exit 0
+expect_no_calls
+expect_out "✓  docker: runs without sudo (Sudoless Docker is on)"
+grep -qF 'needs sudo' "$F/out.txt" && bad "verify still says docker needs sudo once it works without" || ok
+docker_access_state sudo
 # Claude Code's and Antigravity's rules links, which Omarchy made, now reach home/AGENTS.md.
 run "$CHECKOUT/compat-check.sh" --tsv
 expect_out "Links${TAB}~/.claude/CLAUDE.md${TAB}ok${TAB}links into the checkout (<dotfiles>/home/AGENTS.md)"
@@ -563,6 +593,9 @@ expect_exit 0
 expect_calls "git config --global user.name" "git config --global user.email" "${FRESH_CALLS[@]}"
 expect_link .dotfiles "$REPO"
 expect_out "gh auth login"
+# The closing steps say docker needs sudo, and how to use it without.
+expect_out "docker needs sudo: Omarchy keeps your account out of the docker group,"
+expect_out "    omarchy setup security sudoless docker"
 expect_out "Then run ./verify.sh."
 
 # Without one, it asks for both and sets them.
@@ -572,6 +605,17 @@ INPUT=$'Jane Doe\njane@example.com' run "$CHECKOUT/bootstrap.sh"
 expect_exit 0
 expect_calls "git config --global user.name" "git config --global user.name Jane Doe" \
   "git config --global user.email" "git config --global user.email jane@example.com" "${FRESH_CALLS[@]}"
+
+# With Sudoless Docker already on and applied, the closing steps say docker
+# works without sudo and ask nothing more of it.
+fixture bootstrap-sudoless-docker
+omarchy_fresh; publish_alpha "$ALPHA"; docker_access_state direct
+printf 'user.name=Jane Doe\nuser.email=jane@example.com\n' >"$FHOME/.gitconfig"
+run "$CHECKOUT/bootstrap.sh"
+expect_exit 0
+expect_out "docker runs without sudo (Sudoless Docker is on)"
+grep -qF 'sudoless docker' "$F/out.txt" && bad "bootstrap still gives the Sudoless Docker step: $(grep -F 'sudoless docker' "$F/out.txt")" || ok
+expect_out "Then run ./verify.sh."
 
 # A legacy Omarchy Mac install and an ambiguous one: every command stops at
 # the gate with the check's exit code, before any call or change.

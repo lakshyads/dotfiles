@@ -6,9 +6,10 @@
 #   ./bootstrap.sh --full    # never asks; reports a missing identity instead
 #
 # In order: the compat-check gate; ~/.dotfiles; Git identity, only when
-# missing; ./rebuild.sh; then the sign-ins only a person can do. Omarchy
-# itself already provides what the Mac bootstrap installs by hand (a package
-# manager, mise, Git), so nothing else is set up here. Safe to re-run.
+# missing; ./rebuild.sh; then the sign-ins only a person can do, and how to
+# use docker without sudo when it still needs it. Omarchy itself already
+# provides what the Mac bootstrap installs by hand (a package manager, mise,
+# Git), so nothing else is set up here. Safe to re-run.
 
 set -uo pipefail
 
@@ -65,6 +66,27 @@ cat <<'STEPS'
     stripe login
     supabase login
   Open Bitwarden, Postman and Infinitary from the app launcher and sign in there.
-  Then run ./verify.sh.
 STEPS
+
+# Omarchy's default leaves docker behind sudo; only the person can choose to
+# give their account root-equivalent docker access, so this says how, and
+# changes nothing.
+if docker_on_path; then
+  access="$(docker_access)"
+  [[ "$access" != unknown ]] && section "Docker"
+  case "$access" in
+    direct) done_ "docker runs without sudo (Sudoless Docker is on)" ;;
+    after-reboot) warn "Sudoless Docker is on for your account; reboot to use docker without sudo" ;;
+    sudo) cat <<STEPS
+  docker needs sudo: Omarchy keeps your account out of the docker group,
+  which can act as root without a password. docker compose and supabase start
+  get permission denied until you turn on Sudoless Docker. It asks your
+  password and applies after a reboot:
+    $SUDOLESS_DOCKER_CMD
+STEPS
+    ;;
+  esac
+fi
+
+printf '\n  Then run ./verify.sh.\n'
 exit "$rc"
