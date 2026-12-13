@@ -19,10 +19,10 @@
 #                add-recipe   a published Arch recipe, checked against its SHA-256
 #                             (platforms/omarchy/infinitary-alpha.sh)
 #                add-npm      installable from home/npm-globals.txt
-#                skip         not installed on Omarchy by choice
 #                web-or-mac   no Linux install; use the web app or keep it on the Mac
-#   packages     package names that satisfy it (| separates choices; the first
-#                is the one installed), the mise tool for add-mise, or -
+#   packages     package names that satisfy it (| separates choices; rebuild
+#                installs the first one the local package index lists), the
+#                mise tool for add-mise, or -
 #   note         short reason shown in the report
 asdf	brew	mise	alternative	mise-bin|mise	mise reads the same .tool-versions pins
 coreutils	brew	-	default	coreutils	system dependency

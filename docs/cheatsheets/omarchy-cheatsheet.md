@@ -42,7 +42,7 @@ Every command stops before changing anything unless `./compat-check.sh` exits 0,
 | `add-recipe` | `platforms/omarchy/infinitary-alpha.sh install` | the post-update hook |
 | `add-npm` | `./npm-globals.sh` (Node from mise) | the post-update hook |
 | `alternative` | nothing: Omarchy ships another tool for the job | Omarchy |
-| `skip`, `web-or-mac` | nothing | - |
+| `web-or-mac` | nothing | - |
 
 Runtime pins: `~/.tool-versions` links to `home/.tool-versions` and `rebuild.sh` runs `mise install` from the home folder, so mise installs the same versions asdf does on the Mac. mise reads asdf's names (`nodejs`, `golang`).
 

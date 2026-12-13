@@ -645,8 +645,6 @@ software_omarchy() {
       elif [[ -n "$pin" && "$v" != "$pin" ]]; then emit Software "$decl" warn "npm $v, pinned to $pin"
       else emit Software "$decl" installed "npm $v"
       fi ;;
-    skip)
-      emit Software "$decl" n/a "skipped on Omarchy$nn" ;;
     web-or-mac)
       emit Software "$decl" n/a "$note" ;;
     *)
