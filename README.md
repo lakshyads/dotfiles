@@ -1,6 +1,6 @@
 # macOS Developer Setup (2026)
 
-A reproducible macOS development environment, managed with **nix-darwin** and **home-manager**. Clone this repo onto a fresh Mac, run one script, and you get:
+A reproducible macOS development environment, managed with **nix-darwin** and **home-manager**, that also runs on **[Omarchy](https://omarchy.org)** (Arch Linux with Hyprland). Clone this repo onto a fresh Mac, run one script, and you get:
 
 - A modern terminal stack (Ghostty + WezTerm) with an actively maintained cross-shell prompt (Starship)
 - Language runtimes pinned per-project via asdf
@@ -11,11 +11,14 @@ A reproducible macOS development environment, managed with **nix-darwin** and **
 
 See [`docs/inventory.md`](docs/inventory.md) for the complete list of every installed tool, app, and runtime — including how each one is installed.
 
+On Omarchy the same four commands (`./bootstrap.sh`, `./rebuild.sh`, `./update.sh`, `./verify.sh`) install the Linux equivalents through Omarchy's own commands and merge the personal settings over Omarchy's files — see [On Omarchy](#on-omarchy).
+
 ---
 
 ## Table of Contents
 
 - [Quick Start](#quick-start)
+  - [On Omarchy](#on-omarchy)
 - [What the Setup Gives You](#what-the-setup-gives-you)
   - [Terminal & Shell](#terminal--shell)
   - [CLI Tools & Aliases](#cli-tools--aliases)
@@ -79,7 +82,7 @@ chmod +x bootstrap.sh      # first time only; see note below
 2. Symlinks the repo to `~/.dotfiles` (`home.nix` points every dotfile symlink through that path).
 3. Checks the `user` in `flake.nix` against your macOS username and offers to fix it.
 4. Runs the first `darwin-rebuild switch`: installs every CLI tool and GUI app through Homebrew (via nix-homebrew), applies macOS defaults, and wires up every dotfile symlink.
-5. Registers asdf plugins and installs runtimes from `.tool-versions`, then installs global npm CLIs (`home/npm-globals.txt`) and third-party agent skills (`home/agent-skills.txt`).
+5. Registers asdf plugins and installs runtimes from `home/.tool-versions`, then installs global npm CLIs (`home/npm-globals.txt`) and third-party agent skills (`home/agent-skills.txt`).
 6. Installs the Claude Code (`claude`) and Cursor (`agent`) CLIs with their own self-updating installers.
 7. Prompts for your git default branch and identity.
 
@@ -99,7 +102,7 @@ To verify everything installed correctly in a new shell:
 ./verify.sh
 ```
 
-This runs non-destructive smoke tests: checks every CLI tool resolves to the channel that installs it, every dotfile symlink is wired correctly, every GUI app is installed, language runtimes match `.tool-versions`, npm globals and agent skills are in sync, fonts are detected, and Git is configured. It also runs `nix flake check --no-build` as its first check — that's the primary structural contract now (anything declared in `configuration.nix`/`home.nix` that fails to evaluate fails there first). Exit 0 on success, 1 with a failure summary otherwise.
+This runs non-destructive smoke tests: checks every CLI tool resolves to the channel that installs it, every dotfile symlink is wired correctly, every GUI app is installed, language runtimes match `home/.tool-versions`, npm globals and agent skills are in sync, fonts are detected, and Git is configured. It also runs `nix flake check --no-build` as its first check — that's the primary structural contract now (anything declared in `configuration.nix`/`home.nix` that fails to evaluate fails there first). Exit 0 on success, 1 with a failure summary otherwise.
 
 After the first bootstrap, day-to-day changes to configuration go through:
 
@@ -107,6 +110,16 @@ After the first bootstrap, day-to-day changes to configuration go through:
 ./rebuild.sh              # build + apply configuration.nix / home.nix changes
 ./rebuild.sh --dry-run    # build only, validate before switching
 ```
+
+### On Omarchy
+
+Clone the repo anywhere, then run the same `./bootstrap.sh`. On Linux each of the four commands hands over to `platforms/omarchy/`, and every one of them first runs the read-only [compatibility check](docs/compat-check.md) and stops unless the machine is a current Omarchy install. Nix, Homebrew and asdf are not used there:
+
+- What gets installed, and by which Omarchy command, is `platforms/omarchy/packages.tsv`.
+- Personal settings are merged over Omarchy's own Ghostty, Claude Code, Herdr, Git and Bash files instead of replacing them (see [Customization](#customization) for which edits then need `./rebuild.sh`).
+- `./bootstrap.sh` ends by printing the sign-ins only a person can do; the Mac's manual steps below do not apply.
+
+The commands, who installs and updates what, the settings merges and the gotchas are in the [Omarchy cheat sheet](docs/cheatsheets/omarchy-cheatsheet.md).
 
 > **Why `chmod +x`?** Depending on how you cloned or downloaded the repo, the executable bit on `bootstrap.sh` may not be preserved (macOS Gatekeeper strips it for quarantined files, and some git configs do too). Running `chmod +x bootstrap.sh` once fixes it permanently. If you cloned via plain `git clone` into a trusted directory, it may already be executable and this step is a no-op.
 
@@ -134,7 +147,7 @@ Classic commands (`ls`, `cat`, `top`, `du`, `git`) are aliased to their modern r
 
 ### Language Runtimes (via asdf)
 
-Versions are pinned in `.tool-versions` — that is the only place versions are defined. Runtimes stay asdf-managed by design (not Nix-managed): asdf's per-project `.tool-versions` override, walking up the directory tree, is a workflow Nix doesn't replicate without a heavier devshell/direnv setup. See [`docs/inventory.md`](docs/inventory.md#language-runtimes) for the list of managed languages and [`docs/cheatsheets/asdf-cheatsheet.md`](docs/cheatsheets/asdf-cheatsheet.md) for version management commands.
+Versions are pinned in `home/.tool-versions` (linked to `~/.tool-versions`) — that is the only place versions are defined. On Omarchy, mise installs the same pins. Runtimes stay asdf-managed by design (not Nix-managed): asdf's per-project `.tool-versions` override, walking up the directory tree, is a workflow Nix doesn't replicate without a heavier devshell/direnv setup. See [`docs/inventory.md`](docs/inventory.md#language-runtimes) for the list of managed languages and [`docs/cheatsheets/asdf-cheatsheet.md`](docs/cheatsheets/asdf-cheatsheet.md) for version management commands.
 
 ### Applications Installed
 
@@ -146,7 +159,7 @@ See **[`docs/inventory.md`](docs/inventory.md)** for the full list of GUI apps, 
 
 ## Manual Steps (After `./bootstrap.sh`)
 
-These genuinely require human action, either because they need you to sign in, grant macOS permissions, or make personal choices. Work through them in order:
+These genuinely require human action, either because they need you to sign in, grant macOS permissions, or make personal choices. Work through them in order (on Omarchy, follow the sign-in list `./bootstrap.sh` prints instead):
 
 ### 1. Grant Accessibility Permissions (one-time, per app)
 
@@ -243,6 +256,8 @@ The defaults are chosen carefully, but if you want to customize:
 
 The config files under `home/` (terminal, editor, herdr, LinearMouse, Baby Menu, Claude Code settings, agent instructions and skills) are edit-in-place — home-manager symlinks them into place (`mkOutOfStoreSymlink`), so edits take effect immediately, no rebuild needed. The manifests (`home/npm-globals.txt`, `home/agent-skills.txt`, `home/.tool-versions`) need their install step, and anything in `configuration.nix` or `home.nix` (packages, shell aliases, a new symlink) requires `./rebuild.sh` to apply. So do the three files `home.nix` reads in at build time on the Mac: `home/.config/starship.toml`, `home/.config/git/delta.gitconfig` and `home/.config/shell/wtnew.sh`.
 
+On Omarchy, `home/.claude/settings.json`, `home/.config/herdr/config.toml` and `home.nix`'s shell aliases are merged into Omarchy's own files, so they need `./rebuild.sh` there; the Starship, Git, `wtnew` and shared Ghostty files are read in place. See [Personal settings over Omarchy's](docs/cheatsheets/omarchy-cheatsheet.md#personal-settings-over-omarchys).
+
 <p align="right"><a href="#table-of-contents">↑ Back to top</a></p>
 
 ---
@@ -276,16 +291,17 @@ This repo is meant to be forked and personalized. The files worth editing:
 | `home/.config/starship.toml`, `home/.config/git/delta.gitconfig`, `home/.config/shell/wtnew.sh` | Starship prompt, git's delta and conflict settings, and the `wtnew` shell function, shared with Omarchy. On the Mac `home.nix` reads them, so run `./rebuild.sh` after editing. |
 | `home/npm-globals.txt` | Global npm CLIs (e.g. `pi`, the `*-axi` agent CLIs). `./rebuild.sh` installs anything new; `./update.sh` upgrades unpinned ones. |
 | `home/agent-skills.txt` | Third-party agent skills installed with `npx skills` (e.g. `lavish`). `./rebuild.sh` installs anything new; `./update.sh` updates them all. |
-| `home/.tool-versions` | Language runtime versions. Edit and run `./bootstrap.sh` (registers asdf plugins + runs `asdf install`). |
+| `home/.tool-versions` | Language runtime versions. Edit and run `./bootstrap.sh` (registers asdf plugins + runs `asdf install`); on Omarchy, `./rebuild.sh` installs them with mise. |
 | `home/.config/wezterm/wezterm.lua` | WezTerm terminal appearance. Edit-in-place, no rebuild needed. |
 | `home/.config/ghostty/config`, `shared.conf` | Ghostty terminal: `config` holds the Mac-only settings (font, theme, titlebar, splits, quick terminal, auto-update) and loads `shared.conf`, the settings Omarchy's Ghostty loads too. Edit-in-place, no rebuild needed. Reload in-app with `Cmd+Shift+,`. |
 | `home/.config/nvim/` | Neovim config (lazy.nvim plugin specs under `lua/plugins/`). Edit-in-place, no rebuild needed. |
-| `home/.config/herdr/config.toml` | herdr (terminal agent multiplexer) keybindings. Edit-in-place, no rebuild needed. |
+| `home/.config/herdr/config.toml` | herdr (terminal agent multiplexer) keybindings. Edit-in-place on the Mac, no rebuild needed; merged into Omarchy's file by `./rebuild.sh`. |
 | `home/.config/linearmouse/linearmouse.json` | Mouse settings (side buttons, scroll direction, acceleration). Edit via the LinearMouse GUI; changes write back to the file automatically. |
 | `home/.baby-menu/` | Baby Menu extensions, preferences, and custom agents. Agent edits write through the symlink; DB/caches stay under `~/.baby-menu/` only. |
 | `home/AGENTS.md` | Shared agent instructions, symlinked into Claude Code, Codex, opencode, Pi, and Antigravity CLI. Cursor can read personal rules from `~/.cursor/rules/*.mdc`, but these instructions are deliberately not wired there. |
 | `home/skills/` | The repo's own agent skills (`smell`, `commit-message`, `pr-description`, `architecture-plan`), symlinked into every agent's skills folder — see [`docs/inventory.md`](docs/inventory.md#shared-agent-skills). |
-| `home/.claude/` | Claude Code `settings.json` (model, hooks, plugins, statusline) and `statusline-command.sh`. Edit-in-place. |
+| `home/.claude/` | Claude Code `settings.json` (model, hooks, plugins, statusline) and `statusline-command.sh`. Edit-in-place on the Mac; on Omarchy `settings.json` is merged into Omarchy's file by `./rebuild.sh`. |
+| `platforms/omarchy/packages.tsv` | How each Mac declaration is treated on Omarchy (included, an alternative, or which Omarchy command installs it). Add or remove a row whenever a declaration is added or removed; `./rebuild.sh` installs it on Omarchy. |
 
 After any changes, commit them to your dotfiles repo. Other machines pick up changes with `git pull && ./rebuild.sh` (or `./bootstrap.sh` on a machine that hasn't been bootstrapped yet).
 
@@ -294,6 +310,8 @@ After any changes, commit them to your dotfiles repo. Other machines pick up cha
 ---
 
 ## Updating Your Setup
+
+On Omarchy, `./update.sh` runs `omarchy update`, which also runs this repo's post-update hook; see [Updates](docs/cheatsheets/omarchy-cheatsheet.md#updates) in the Omarchy cheat sheet. The rest of this section is the Mac's.
 
 ### Apply config changes from another machine
 
@@ -304,7 +322,7 @@ git pull
 
 `darwin-rebuild switch` (what `./rebuild.sh` runs) re-applies `configuration.nix` and `home.nix` in one atomic step: any newly declared Homebrew packages, any config or dotfile symlink changes; `./rebuild.sh` then installs anything new in `home/npm-globals.txt` and `home/agent-skills.txt`. `configuration.nix`'s `homebrew` block is what `darwin-rebuild switch` reads (the root `Brewfile` is a retired stub). Rebuild only installs what's missing and never upgrades or downgrades — it does **not** keep packages at latest (`onActivation.autoUpdate` only refreshes Homebrew's metadata).
 
-For runtime version changes in `.tool-versions`:
+For runtime version changes in `home/.tool-versions`:
 
 ```bash
 ./bootstrap.sh    # re-registers asdf plugins and runs `asdf install` for anything new in .tool-versions
@@ -444,7 +462,7 @@ Full command references for the tools that get the most daily use. These live in
 
 - **[Compatibility check](docs/compat-check.md)**: read-only report of how a macOS or Omarchy machine fits this repo, before anything is applied; the Omarchy setup runs it first
 - **[Omarchy cheat sheet](docs/cheatsheets/omarchy-cheatsheet.md)**: the same four commands on Omarchy, who installs and updates what there, the post-update hook, gotchas
-- **[Software inventory](docs/inventory.md)**: full list of GUI apps, CLI tools, and language runtimes — update this whenever `configuration.nix`, `home.nix`, or `.tool-versions` changes
+- **[Software inventory](docs/inventory.md)**: full list of GUI apps, CLI tools, and language runtimes — update this whenever `configuration.nix`, `home.nix`, or `home/.tool-versions` changes
 - **[Nix cheat sheet](docs/cheatsheets/nix-cheatsheet.md)**: `darwin-rebuild` workflow, rollback, generations, garbage collection, the `homebrew.onActivation.cleanup` gotcha
 - **[Homebrew cheat sheet](docs/cheatsheets/homebrew-cheatsheet.md)**: install, daily commands, nix-homebrew notes, FAQ, common pitfalls
 - **[asdf cheat sheet](docs/cheatsheets/asdf-cheatsheet.md)**: plugin management, version commands, `.tool-versions` format, CI integration, troubleshooting
@@ -452,6 +470,7 @@ Full command references for the tools that get the most daily use. These live in
 - **[Git cheat sheet](docs/cheatsheets/git-cheatsheet.md)**: daily workflow commands, branching, rebasing, undoing mistakes, stash, tags, `.gitignore` essentials, troubleshooting
 - **[Lazygit cheat sheet](docs/cheatsheets/lazygit-cheatsheet.md)**: panel navigation, default keybindings, line-staging, interactive rebase workflows, custom commands
 - **[Modern CLI tools cheat sheet](docs/cheatsheets/modern-cli-cheatsheet.md)**: ripgrep, fd, bat, eza, zoxide, fzf, atuin, delta, dust, btop, tldr. Usage per tool plus composition examples
+- **[Vim cheat sheet](docs/cheatsheets/vim-cheat-sheet.md)**: modal editing 80/20 — motions, operators, the `[count]+operator+motion` formula
 - **[Docker cheat sheet](docs/cheatsheets/docker-cheatsheet.md)**: images, containers, volumes, networks, Docker Compose, Dockerfile basics, disk cleanup, troubleshooting
 - **[Claude Code cheat sheet](docs/cheatsheets/claude-code-cheatsheet.md)**: CLI flags, slash commands, keyboard shortcuts, permission modes, CLAUDE.md, hooks, MCP, subagents, models and cost
 - **[Cursor CLI cheat sheet](docs/cheatsheets/cursor-cli-cheatsheet.md)**: agent modes (Agent/Plan/Ask), slash commands, cloud handoff, MCP integration, rules and skills, subagents
